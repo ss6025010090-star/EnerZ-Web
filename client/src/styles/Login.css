@@ -42,17 +42,21 @@
   
   background: linear-gradient(
   135deg,
-  #A8D5B5 0%,
-  #EAF5EC 25%,
-  #D5EBDD 50%,
-  #C2E2CE 100%
+  #D1EAD8 0%,
+  #B7DCC3 50%,
+  #E0F2E5 100%
 );
   }
   
   .login-logo {
-    width: 350px;
+    width: 420px;
+    max-width: 100%;
     height: auto;
     object-fit: contain;
+
+  position: relative;
+  left: 15px;
+  top: 15px;
   
     
     transform: perspective(900px)
@@ -77,12 +81,31 @@
   }
 
 
+  
+
+  .login-subtitle {
+    position: absolute;
+    top: 80%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    color: #767676;
+    font-weight: 400;
+    white-space: nowrap;
+    margin: 0;
+  }
+
+
   .login-feature-icons {
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 35px;
     margin-bottom: 20px;
+    margin-top: -25px;
+  
+    position: relative;
+    top: -50px;
   }
   
   .feature-icon {

@@ -121,18 +121,18 @@ function Header() {
           </div>
         </div>
 
-        {/* Notifications */}
+        
         <button className="icon-button">
           <IoNotificationsOutline size={22} />
           <span className="notification-dot"></span>
         </button>
 
-        {/* Settings */}
+        
         <button className="icon-button">
           <FiSettings size={20} />
         </button>
 
-        {/* Login or User Profile */}
+        
         {!user ? (
           <button
             className="header-login-button"

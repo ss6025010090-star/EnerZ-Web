@@ -65,10 +65,15 @@ function Login() {
 
         
         <img
-        src="/EnerZ.svg"
-        alt="EnerZ"
+        src="/login.png"
+        alt="login"
         className="login-logo"
         />
+
+        
+        <p className="login-subtitle">
+          Monitor. Analyze. Save Energy.
+        </p>
 
     </div>
 
