@@ -36,9 +36,6 @@
 }
 
 
-
-
-
 .kpi-right h4 {
 
     margin: 0;
@@ -93,5 +90,44 @@
     color: #2E7D32;
 
 }
+
+
+@media (max-width: 600px) {
+    .kpi-card {
+      height: auto;
+      min-height: 105px;
+      padding: 12px;
+      gap: 8px;
+      min-width: 0;
+    }
+  
+    .kpi-icon {
+      width: 36px;
+      height: 36px;
+      font-size: 19px;
+    }
+  
+    .kpi-right {
+      min-width: 0;
+    }
+  
+    .kpi-right h4 {
+      font-size: 11px;
+    }
+  
+    .kpi-right h2 {
+      font-size: 20px;
+    }
+  
+    .kpi-right h2 span {
+      font-size: 13px;
+      margin-left: 4px;
+    }
+  
+    .kpi-badge {
+      font-size: 10px;
+      padding: 3px 7px;
+    }
+  }
 
 

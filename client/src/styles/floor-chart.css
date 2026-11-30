@@ -292,3 +292,50 @@
       grid-template-columns: 1fr;
     }
   }
+
+  @media (max-width: 600px) {
+    .floor-comparison-header {
+      gap: 10px;
+    }
+  
+    .floor-title-text h2 {
+      font-size: 18px;
+    }
+  
+    .floor-bar-section {
+      padding: 12px;
+    }
+  
+    .floor-bar-section h3,
+    .floor-chart-card h3 {
+      font-size: 14px;
+    }
+  
+    .floor-charts {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+  
+    .floor-chart-card {
+      padding: 14px;
+    }
+  
+    .floor-usage-item {
+      grid-template-columns: 12px minmax(0, 1fr) auto;
+      font-size: 12px;
+      gap: 6px;
+    }
+  
+    .floor-usage-item strong {
+      font-size: 12px;
+    }
+  
+    .top-floor-card {
+      min-height: 300px;
+    }
+  
+    .top-floor-total {
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+  }

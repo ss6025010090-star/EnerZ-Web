@@ -56,3 +56,25 @@
     color:#2E7D32;
 
 }
+
+@media (max-width: 600px) {
+    .chart-switch {
+      width: calc(100% - 30px);
+      margin: 16px 15px;
+    }
+  
+    .switch-btn {
+      flex: 1;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 8px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  
+    .switch-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+  }

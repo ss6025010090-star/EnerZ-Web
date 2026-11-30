@@ -20,7 +20,7 @@ function ChartTabs({
 
   return (
 
-    <div className="chart-container">
+    <div className="chart-tabs-container">
 
       
 

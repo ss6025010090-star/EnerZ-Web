@@ -86,7 +86,7 @@
   }
 
 
-/* Login Button */
+
 .header-login-button {
     padding: 9px 20px;
     background-color: #10B981;
@@ -103,7 +103,7 @@
     background-color: #059669;
   }
   
-  /* Profile Container */
+  
   .header-profile-container {
     position: relative;
   }
@@ -127,7 +127,7 @@
     object-fit: cover;
   }
   
-  /* Profile Dropdown */
+  
   .profile-dropdown {
     position: absolute;
     top: calc(100% + 12px);
@@ -205,6 +205,69 @@
     font-weight: 600;
     color: #333;
   }
+
+
+/* Hamburger Menu */
+.menu-toggle {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 8px;
+  background: #F1F5F9;
+  color: #1E293B;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Mobile Header */
+@media (max-width: 600px) {
+  .header {
+    padding: 14px 16px;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .header-left h1 {
+    font-size: 21px;
+  }
+
+  .menu-toggle {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .header-right {
+    gap: 8px;
+  }
+
+  .header-datetime,
+  .header-right > .icon-button {
+    display: none;
+  }
+
+  .header-profile-name {
+    display: none;
+  }
+
+  .header-profile-button {
+    padding: 4px;
+  }
+
+  .header-avatar {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 
   
 

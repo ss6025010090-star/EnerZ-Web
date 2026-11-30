@@ -1,4 +1,4 @@
-.chart-container {
+.chart-tabs-container {
     width: 100%;
     margin-top: 20px;
 
@@ -64,3 +64,25 @@
     min-height:450px;
 
 }
+
+@media (max-width: 600px) {
+    .chart-tabs {
+      gap: 25px;
+      padding: 14px 16px;
+    }
+  
+    .tab {
+      font-size: 14px;
+      gap: 6px;
+    }
+  
+    .tab svg {
+      width: 18px;
+      height: 18px;
+    }
+  
+    .chart-body {
+      padding: 12px;
+      min-height: auto;
+    }
+  }

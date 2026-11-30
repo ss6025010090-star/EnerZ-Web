@@ -84,6 +84,9 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 function AIForecasting() {
+
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
   const [forecastData, setForecastData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -163,10 +166,20 @@ function AIForecasting() {
   if (loading) {
     return (
       <div className="dashboard ai-forecasting-page">
-        <Sidebar />
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+        />
+
+        {isSidebarOpen && (
+          <div
+            className="sidebar-overlay"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
 
         <div className="main-content">
-          <Header />
+          <Header onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
 
           <div className="forecast-message">
             <div className="forecast-spinner"></div>
@@ -181,10 +194,20 @@ function AIForecasting() {
   if (error) {
     return (
       <div className="dashboard ai-forecasting-page">
-        <Sidebar />
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+        />
+
+        {isSidebarOpen && (
+          <div
+            className="sidebar-overlay"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
 
         <div className="main-content">
-          <Header />
+          <Header onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
 
           <div className="forecast-message forecast-error">
             <h3>Forecasting Data Unavailable</h3>
@@ -204,10 +227,20 @@ function AIForecasting() {
 
   return (
     <div className="dashboard ai-forecasting-page">
-      <Sidebar />
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+        />
+
+        {isSidebarOpen && (
+          <div
+            className="sidebar-overlay"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
 
       <div className="main-content">
-        <Header />
+        <Header onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
 
         
 
@@ -300,7 +333,7 @@ function AIForecasting() {
 
             <div className="forecast-chart">
               {chartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={350}>
+                <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={chartData}
                     margin={{

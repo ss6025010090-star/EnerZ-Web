@@ -17,6 +17,9 @@ import {
 import "../styles/first-floor.css";
 
 function FirstFloor() {
+
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
     const CACHE_KEY = "floor1_live_readings";
 
     const [cachedData] = useState(() => {
@@ -325,10 +328,20 @@ const totalDayDuration = dayEnd.getTime() - dayStart.getTime();
 
   return (
     <div className="dashboard">
-      <Sidebar />
+      <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+      />
+
+      {isSidebarOpen && (
+        <div
+          className="sidebar-overlay"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
 
       <main className="main-content">
-        <Header />
+        <Header onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
 
         <div className="first-floor-page">
 

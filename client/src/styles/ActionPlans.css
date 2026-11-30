@@ -959,3 +959,39 @@
         flex-direction: column;
     }
 }
+
+/* Action Plans Header - Mobile Responsive */
+
+@media (max-width: 600px) {
+    .action-plans-header {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 18px;
+    }
+
+    .action-plans-header > div:first-child {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .action-plans-header h1 {
+        font-size: 21px;
+    }
+
+    .action-plans-header p {
+        font-size: 12px;
+    }
+
+    .ai-label {
+        flex-shrink: 0;
+    }
+}
+
+
+
+.history-table th,
+.history-table td {
+    text-align: center;
+    vertical-align: middle;
+}

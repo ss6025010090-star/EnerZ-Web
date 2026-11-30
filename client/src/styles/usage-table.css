@@ -156,4 +156,43 @@
       font-size: 15px;
     }
   }
+
+  @media (max-width: 600px) {
+    .usage-table-container {
+      padding: 12px;
+    }
+  
+    .usage-record-toolbar {
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+  
+    .usage-record-toolbar h3 {
+      font-size: 15px;
+    }
+  
+    .usage-record-toolbar .usage-search {
+      padding: 0;
+    }
+  
+    .usage-record-toolbar > span {
+      text-align: left;
+      font-size: 12px;
+    }
+  
+    .usage-table {
+      min-width: 950px;
+    }
+  
+    .usage-table th,
+    .usage-table td {
+      padding: 12px 10px;
+      font-size: 12px;
+    }
+  
+    .usage-table-footer {
+      justify-content: flex-start;
+    }
+  }
   

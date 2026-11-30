@@ -18,6 +18,7 @@ function TrendChart({ selectedYear, selectedMonth }) {
 
   const [trendData, setTrendData] = useState([]);
   const [loading, setLoading] = useState(true);
+  
 
   useEffect(() => {
 
@@ -116,22 +117,46 @@ function TrendChart({ selectedYear, selectedMonth }) {
 
           <ResponsiveContainer width="100%" height={350}>
 
-            <AreaChart data={trendData}>
+          <AreaChart
+            data={trendData}
+            margin={{ top: 5, right: 35, left: 0, bottom: 5 }}
+          >
 
               <CartesianGrid strokeDasharray="3 3" />
 
               <XAxis
                 dataKey="month"
+                interval={0}
+                angle={0}
+                height={30}
+                tick={({ x, y, payload, index }) => {
+                  const isMobile = window.innerWidth <= 600;
+
+                  // Mobile: Show every second month label
+                  if (isMobile && index % 2 !== 0) {
+                    return null;
+                  }
+
+                  return (
+                    <text
+                      x={x}
+                      y={y + 15}
+                      textAnchor="middle"
+                      fill="#666"
+                      fontSize={isMobile ? 9 : 14}
+                    >
+                      {payload.value}
+                    </text>
+                  );
+                }}
+                tickMargin={8}
+                padding={{ left: 0, right: 0 }}
               />
 
               <YAxis />
 
               <Tooltip
-                cursor={{
-                  stroke: "#94A3B8",
-                  strokeWidth: 1,
-                  strokeDasharray: "5 5"
-                }}
+                cursor={false}
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
                   border: "1px solid #E2E8F0",
@@ -213,22 +238,46 @@ function TrendChart({ selectedYear, selectedMonth }) {
 
           <ResponsiveContainer width="100%" height={350}>
 
-            <AreaChart data={trendData}>
+          <AreaChart
+            data={trendData}
+            margin={{ top: 5, right: 35, left: 0, bottom: 5 }}
+          >
 
               <CartesianGrid strokeDasharray="3 3" />
 
               <XAxis
                 dataKey="month"
+                interval={0}
+                angle={0}
+                height={30}
+                tick={({ x, y, payload, index }) => {
+                  const isMobile = window.innerWidth <= 600;
+
+                  // Mobile: Show every second month label
+                  if (isMobile && index % 2 !== 0) {
+                    return null;
+                  }
+
+                  return (
+                    <text
+                      x={x}
+                      y={y + 15}
+                      textAnchor="middle"
+                      fill="#666"
+                      fontSize={isMobile ? 9 : 14}
+                    >
+                      {payload.value}
+                    </text>
+                  );
+                }}
+                tickMargin={8}
+                padding={{ left: 0, right: 0 }}
               />
 
               <YAxis />
 
               <Tooltip
-                cursor={{
-                  stroke: "#94A3B8",
-                  strokeWidth: 1,
-                  strokeDasharray: "5 5"
-                }}
+                cursor={false}
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
                   border: "1px solid #E2E8F0",

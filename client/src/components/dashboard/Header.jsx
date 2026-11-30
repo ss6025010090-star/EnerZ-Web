@@ -9,11 +9,12 @@ import {
   FiUser,
   FiChevronDown,
   FiLogOut,
+  FiMenu,
 } from "react-icons/fi";
 
 import { supabase } from "../../config/supabaseClient";
 
-function Header() {
+function Header({ onMenuClick }) {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [user, setUser] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
@@ -107,11 +108,19 @@ function Header() {
   return (
     <header className="header">
       <div className="header-left">
+        <button
+          className="menu-toggle"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+        >
+          <FiMenu size={24} />
+        </button>
+
         <h1>Dashboard</h1>
       </div>
 
       <div className="header-right">
-        {/* Date and Time */}
+        
         <div className="header-datetime">
           <FiClock className="clock-icon" size={20} />
 

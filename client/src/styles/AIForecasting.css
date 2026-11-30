@@ -504,3 +504,76 @@
     font-size: 21px;
   }
 }
+
+.sidebar-overlay {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 1000;
+  }
+}
+
+/* Floor Energy Distribution Responsive */
+
+@media (max-width: 1100px) {
+  .ai-forecasting-page .floor-distribution-card {
+    gap: 15px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ai-forecasting-page .floor-distribution-card {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .ai-forecasting-page .floor-distribution-details {
+    padding: 10px 20px 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ai-forecasting-page .contain-chart {
+    padding: 18px 14px;
+  }
+
+  .ai-forecasting-page .floor-distribution-card {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .ai-forecasting-page .floor-donut-chart {
+    width: 100%;
+    min-height: 250px;
+  }
+
+  .ai-forecasting-page .floor-distribution-details {
+    width: 100%;
+    padding: 5px 0 15px;
+    box-sizing: border-box;
+  }
+
+  .ai-forecasting-page .floor-distribution-item {
+    padding: 12px;
+  }
+
+  .ai-forecasting-page .floor-distribution-note {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .ai-forecasting-page .floor-donut-chart {
+    min-height: 230px;
+  }
+
+  .ai-forecasting-page .floor-donut-center strong {
+    font-size: 19px;
+  }
+}

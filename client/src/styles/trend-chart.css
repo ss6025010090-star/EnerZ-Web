@@ -143,3 +143,47 @@
     font-size: 16px;
   
   }
+
+  /* Mobile Chart Styling */
+@media (max-width: 600px) {
+
+  .chart-block {
+    padding: 14px 8px 10px;
+  }
+
+  .chart-title {
+    gap: 9px;
+    margin-bottom: 8px;
+  }
+
+  .chart-title h3 {
+    font-size: 14px;
+  }
+
+  .chart-title span {
+    font-size: 11px;
+  }
+
+  .chart-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .chart-wrapper {
+    width: 100%;
+    height: 340px;
+    min-width: 0;
+  }
+
+}
+
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-surface * {
+  outline: none !important;
+}
+  
+  

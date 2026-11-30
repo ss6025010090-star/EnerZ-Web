@@ -24,6 +24,8 @@ import {
 
 function Dashboard() {
 
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
   const months = {
     2026: [
       "Jan-26",
@@ -112,11 +114,23 @@ function Dashboard() {
   return (
     <div className="dashboard">
 
-      <Sidebar />
+      <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+      />
+
+      {isSidebarOpen && (
+        <div
+          className="sidebar-overlay"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
 
       <div className="main-content">
 
-        <Header />
+        <Header
+          onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)}
+        />
 
         <div className="filter-bar">
 
