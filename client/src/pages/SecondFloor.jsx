@@ -126,36 +126,26 @@ function SecondFloor() {
 
 
   // Check backend connection every 5 seconds.
+// Check whether fresh readings are arriving every 5 seconds.
 useEffect(() => {
-  let isMounted = true;
-
-  const checkBackend = async () => {
-    try {
-      const response = await fetch("http://localhost:3001/api/health");
-
-      if (!response.ok) {
-        throw new Error("Backend is unavailable");
-      }
-
-      if (isMounted) {
-        setBackendStatus("online");
-      }
-    } catch (error) {
-      if (isMounted) {
-        setBackendStatus("offline");
-      }
+  const checkReadingStatus = () => {
+    if (!latestReading?.recordedAt) {
+      setBackendStatus("offline");
+      return;
     }
+
+    const readingAge =
+      Date.now() - new Date(latestReading.recordedAt).getTime();
+
+    setBackendStatus(readingAge <= 15000 ? "online" : "offline");
   };
 
-  checkBackend();
+  checkReadingStatus();
 
-  const interval = setInterval(checkBackend, 5000);
+  const interval = setInterval(checkReadingStatus, 5000);
 
-  return () => {
-    isMounted = false;
-    clearInterval(interval);
-  };
-}, []);
+  return () => clearInterval(interval);
+}, [latestReading]);
   // Get the two light statuses from the latest reading.
   
 // Get the LT-3 status from the latest reading.
