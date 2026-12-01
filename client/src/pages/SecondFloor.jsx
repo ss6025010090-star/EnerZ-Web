@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Sidebar from "../components/dashboard/Sidebar";
 import Header from "../components/dashboard/Header";
 import {
@@ -39,6 +39,8 @@ function SecondFloor() {
         ? cachedData.todayReadings
         : []
     );
+
+    const lastRecordedAtRef = useRef(null);
     
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -51,29 +53,51 @@ function SecondFloor() {
   
 
   // Fetch live Floor 2 data.
+  // Fetch live Floor 2 data.
   useEffect(() => {
     let isMounted = true;
+    let isFetching = false;
+    let currentTodayReadings = [];
 
     const fetchFloorData = async () => {
+      if (isFetching) return;
+
+      isFetching = true;
+
       try {
-        const [latestData, todayData] = await Promise.all([
+        const lastRecordedAt = lastRecordedAtRef.current;
+
+        const [latestData, newTodayData] = await Promise.all([
           getLatestFloorReading(2),
-          getTodayFloorReadings(2),
+          getTodayFloorReadings(2, lastRecordedAt),
         ]);
 
         if (!isMounted) return;
 
+        if (lastRecordedAt === null) {
+          currentTodayReadings = newTodayData;
+        } else {
+          currentTodayReadings = [
+            ...currentTodayReadings,
+            ...newTodayData,
+          ];
+        }
+
+        if (currentTodayReadings.length > 0) {
+          lastRecordedAtRef.current =
+            currentTodayReadings[currentTodayReadings.length - 1].recordedAt;
+        }
+
         setLatestReading(latestData);
-        setTodayReadings(Array.isArray(todayData) ? todayData : []);
+        setTodayReadings(currentTodayReadings);
         setError("");
 
-        // Save the latest successful data in localStorage.
         localStorage.setItem(
-        CACHE_KEY,
-        JSON.stringify({
+          CACHE_KEY,
+          JSON.stringify({
             latestReading: latestData,
-            todayReadings: Array.isArray(todayData) ? todayData : [],
-        })
+            todayReadings: currentTodayReadings,
+          })
         );
       } catch (err) {
         console.error("Error fetching Floor 2 data:", err);
@@ -82,6 +106,8 @@ function SecondFloor() {
           setError("Unable to load live monitoring data.");
         }
       } finally {
+        isFetching = false;
+
         if (isMounted) {
           setLoading(false);
         }
@@ -90,8 +116,6 @@ function SecondFloor() {
 
     fetchFloorData();
 
-    // Refresh every 5 minutes.
-    // Refresh every 5 seconds.
     const interval = setInterval(fetchFloorData, 5 * 1000);
 
     return () => {
@@ -267,48 +291,7 @@ const totalDayDuration = dayEnd.getTime() - dayStart.getTime();
 
   });
 
-  console.log(
-    "Today readings:",
-    todayReadings
-  );
   
-  console.log(
-    "Chart X-axis times:",
-    chartPoints.map((point) => formatTime(point.time))
-  );
-
-  console.log("Total chart points:", chartPoints.length);
-
-  console.log(
-    "First chart time:",
-    chartPoints.length > 0
-      ? formatTime(chartPoints[0].time)
-      : "No chart data yet"
-  );
-
-  console.log(
-    "Last chart time:",
-    chartPoints.length > 0
-      ? formatTime(chartPoints[chartPoints.length - 1].time)
-      : "No chart data yet"
-  );
-
-  console.log(
-    "Raw database timestamp:",
-    todayReadings[todayReadings.length - 1]?.recordedAt
-  );
-  
-  console.log(
-    "Browser local time:",
-    new Date(todayReadings[todayReadings.length - 1]?.recordedAt).toString()
-  );
-  
-  console.log(
-    "Cambodia time:",
-    formatTime(
-      new Date(todayReadings[todayReadings.length - 1]?.recordedAt)
-    )
-  );
 
 
 

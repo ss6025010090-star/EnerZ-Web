@@ -1,6 +1,7 @@
 
 import mqtt from "mqtt";
 import pool from "../config/db.js";
+import offlineDb from "../config/offlineDb.js";
 
 const MQTT_URL = "mqtt://localhost:1883";
 const PUBLISH_INTERVAL = 5000;
@@ -16,40 +17,74 @@ const floorData = {
   },
 };
 
-// Restore the latest cumulative energy readings from PostgreSQL.
+// Restore the latest meter readings.
+// Prefer whichever source has the newest timestamp.
 const restoreMeterEnergy = async () => {
-  const result = await pool.query(`
-    SELECT DISTINCT ON (floor_number)
-      floor_number,
-      meter_energy
-    FROM floor_live_readings
-    WHERE meter_energy IS NOT NULL
-    ORDER BY floor_number, recorded_at DESC
-  `);
+  for (const floorNumber of [1, 2]) {
+    let latestEnergy = floorData[floorNumber].meterEnergy;
+    let latestTime = null;
 
-  for (const row of result.rows) {
-    const savedEnergy = Number(row.meter_energy);
+    // First, check the latest local SQLite reading.
+    const localReading = offlineDb.prepare(`
+      SELECT meter_energy, received_at
+      FROM pending_readings
+      WHERE floor_number = ?
+      ORDER BY received_at DESC, id DESC
+      LIMIT 1
+    `).get(floorNumber);
 
-    if (
-      floorData[row.floor_number] &&
-      Number.isFinite(savedEnergy)
-    ) {
-      floorData[row.floor_number].meterEnergy = savedEnergy;
+    if (localReading) {
+      latestEnergy = Number(localReading.meter_energy);
+      latestTime = new Date(localReading.received_at).getTime();
     }
+
+    // Then, try to check the latest Supabase reading.
+    try {
+      const result = await pool.query(
+        `SELECT meter_energy, recorded_at
+         FROM floor_live_readings
+         WHERE floor_number = $1
+           AND meter_energy IS NOT NULL
+         ORDER BY recorded_at DESC
+         LIMIT 1`,
+        [floorNumber]
+      );
+
+      if (result.rows.length > 0) {
+        const cloudReading = result.rows[0];
+        const cloudTime = new Date(cloudReading.recorded_at).getTime();
+
+        if (
+          !latestTime ||
+          (Number.isFinite(cloudTime) && cloudTime > latestTime)
+        ) {
+          latestEnergy = Number(cloudReading.meter_energy);
+        }
+      }
+    } catch (error) {
+      console.warn(
+        `Floor ${floorNumber}: Supabase unavailable. Using local/default energy.`,
+        error.message
+      );
+    }
+
+    if (Number.isFinite(latestEnergy)) {
+      floorData[floorNumber].meterEnergy = latestEnergy;
+    }
+
+    console.log(
+      `Floor ${floorNumber}: Publisher starting at ${floorData[floorNumber].meterEnergy.toFixed(4)} kWh`
+    );
   }
 
-  console.log("MQTT publisher energy readings restored:");
-
-  console.log(
-    `Floor 1: ${floorData[1].meterEnergy.toFixed(4)} kWh`
-  );
-  console.log(
-    `Floor 2: ${floorData[2].meterEnergy.toFixed(4)} kWh`
-  );
+  console.log("MQTT publisher energy readings restored.");
 };
 
 export const startMqttTestPublisher = () => {
-  const client = mqtt.connect(MQTT_URL);
+  const client = mqtt.connect(MQTT_URL, {
+    username: process.env.MQTT_USERNAME,
+    password: process.env.MQTT_PASSWORD,
+  });
 
   let publishTimer = null;
   let initialized = false;
@@ -124,29 +159,31 @@ export const startMqttTestPublisher = () => {
   client.on("connect", async () => {
     console.log("MQTT Test Publisher connected!");
 
-    try {
-      // Restore only once, not every time MQTT reconnects.
-      if (!initialized) {
+    if (!initialized) {
+      try {
         await restoreMeterEnergy();
         initialized = true;
+      } catch (error) {
+        console.error(
+          "Could not restore publisher energy readings:",
+          error.message
+        );
+
+        // Keep the default values and allow publishing to continue.
+        initialized = true;
       }
-
-      if (publishTimer) {
-        clearInterval(publishTimer);
-      }
-
-      publishFloorReadings();
-
-      publishTimer = setInterval(
-        publishFloorReadings,
-        PUBLISH_INTERVAL
-      );
-    } catch (error) {
-      console.error(
-        "Could not restore publisher energy readings:",
-        error.message
-      );
     }
+
+    if (publishTimer) {
+      clearInterval(publishTimer);
+    }
+
+    publishFloorReadings();
+
+    publishTimer = setInterval(
+      publishFloorReadings,
+      PUBLISH_INTERVAL
+    );
   });
 
   client.on("error", (error) => {

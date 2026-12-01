@@ -1,78 +1,150 @@
 
 import mqtt from "mqtt";
-import pool from "../config/db.js";   
+import pool from "../config/db.js";
+
+import {
+  saveOfflineReading,
+} from "./offlineStorageService.js";
+
+import {
+  syncPendingReadings,
+} from "./syncService.js";
+
+import offlineDb from "../config/offlineDb.js";
 
 const MQTT_URL = "mqtt://localhost:1883";
+
 const floorEnergyData = {
-    1: {
-      firstEnergy: null,
-      energyToday: 0,
-      readingDate: null,
-    },
-    2: {
-      firstEnergy: null,
-      energyToday: 0,
-      readingDate: null,
-    },
+  1: {
+    firstEnergy: null,
+    energyToday: 0,
+    readingDate: null,
+  },
+  2: {
+    firstEnergy: null,
+    energyToday: 0,
+    readingDate: null,
+  },
 };
 
+// Restore today's energy baseline from Supabase.
+
+const getCambodiaDate = (date) => {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Phnom_Penh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+};
 
 const restoreFloorEnergyData = async () => {
+  const today = getCambodiaDate(new Date());
+
+  // Read today's local SQLite readings.
+  const localRows = offlineDb.prepare(`
+    SELECT floor_number, meter_energy, received_at
+    FROM pending_readings
+    WHERE meter_energy IS NOT NULL
+    ORDER BY received_at ASC, id ASC
+  `).all();
+
+  const readingsByFloor = {
+    1: [],
+    2: [],
+  };
+
+  // Keep only readings from today in Cambodia.
+  for (const row of localRows) {
+    if (getCambodiaDate(new Date(row.received_at)) === today) {
+      readingsByFloor[row.floor_number]?.push({
+        energy: Number(row.meter_energy),
+        time: new Date(row.received_at).getTime(),
+      });
+    }
+  }
+
+  // Also retrieve today's cloud readings.
+  try {
     const result = await pool.query(`
-      SELECT
-        floor_number,
-        MIN(recorded_at) AS first_recorded_at,
-        (ARRAY_AGG(meter_energy ORDER BY recorded_at ASC))[1]
-          AS first_energy,
-        (ARRAY_AGG(meter_energy ORDER BY recorded_at DESC))[1]
-          AS latest_energy,
-        TO_CHAR(
-          (MAX(recorded_at) AT TIME ZONE 'Asia/Phnom_Penh')::date,
-          'YYYY-MM-DD'
-        ) AS reading_date
+      SELECT floor_number, meter_energy, recorded_at
       FROM floor_live_readings
       WHERE meter_energy IS NOT NULL
         AND (recorded_at AT TIME ZONE 'Asia/Phnom_Penh')::date =
             (NOW() AT TIME ZONE 'Asia/Phnom_Penh')::date
-      GROUP BY floor_number
+      ORDER BY recorded_at ASC, id ASC
     `);
-  
+
     for (const row of result.rows) {
-      const floorDataItem = floorEnergyData[row.floor_number];
-  
-      if (!floorDataItem) continue;
-  
-      const firstEnergy = Number(row.first_energy);
-      const latestEnergy = Number(row.latest_energy);
-  
-      // If the latest reading is lower than the first,
-      // the simulated meter counter has gone backwards.
-      const meterWasReset = latestEnergy < firstEnergy;
-  
-      floorDataItem.firstEnergy = meterWasReset
-        ? latestEnergy
-        : firstEnergy;
-  
-      floorDataItem.energyToday = 0;
-      floorDataItem.readingDate = row.reading_date;
-  
-      console.log(
-        `Floor ${row.floor_number}:`,
-        `Starting energy = ${floorDataItem.firstEnergy}`,
-        meterWasReset ? "(reset detected)" : "(normal)"
-      );
+      if (!readingsByFloor[row.floor_number]) continue;
+
+      readingsByFloor[row.floor_number].push({
+        energy: Number(row.meter_energy),
+        time: new Date(row.recorded_at).getTime(),
+      });
     }
-  
-    console.log("Today's energy baseline restored from database.");
-  };
-  
+
+    console.log("Cloud energy readings loaded.");
+  } catch (error) {
+    console.warn(
+      "Supabase unavailable. Restoring energy baseline from SQLite.",
+      error.message
+    );
+  }
+
+  // Calculate the starting energy for each floor.
+  for (const floorNumber of [1, 2]) {
+    const readings = readingsByFloor[floorNumber];
+
+    if (readings.length === 0) {
+      console.log(
+        `Floor ${floorNumber}: No readings available for today.`
+      );
+      continue;
+    }
+
+    readings.sort((a, b) => a.time - b.time);
+
+    const firstEnergy = readings[0].energy;
+    const latestEnergy = readings[readings.length - 1].energy;
+
+    const meterWasReset = latestEnergy < firstEnergy;
+
+    floorEnergyData[floorNumber].firstEnergy = meterWasReset
+      ? latestEnergy
+      : firstEnergy;
+
+    floorEnergyData[floorNumber].energyToday = 0;
+    floorEnergyData[floorNumber].readingDate = today;
+
+    console.log(
+      `Floor ${floorNumber}: Starting energy = ${floorEnergyData[floorNumber].firstEnergy}`,
+      meterWasReset ? "(reset detected)" : "(normal)"
+    );
+  }
+
+  console.log("Today's energy baseline restored.");
+};
 
 
 export const startMqttService = () => {
-  const client = mqtt.connect(MQTT_URL);
-  restoreFloorEnergyData().catch((error) => {
-    console.error("Error restoring energy data:", error);
+  const client = mqtt.connect(MQTT_URL, {
+    username: process.env.MQTT_USERNAME,
+    password: process.env.MQTT_PASSWORD,
   });
+
+  // Restore energy baseline when the service starts.
+  const baselineReady = restoreFloorEnergyData().catch((error) => {
+    console.error("Error restoring energy data:", error.message);
+  });
+
+  // Retry pending uploads every 10 seconds.
+  const syncTimer = setInterval(() => {
+    syncPendingReadings();
+  }, 10000);
+
+  // Also try to upload pending readings immediately.
+  syncPendingReadings();
 
   client.on("connect", () => {
     console.log("Connected to MQTT Broker!");
@@ -88,10 +160,15 @@ export const startMqttService = () => {
 
   client.on("message", async (topic, message) => {
     try {
+
+      await baselineReady;
+
       const data = JSON.parse(message.toString());
-  
+
       console.log("Topic:", topic);
       console.log("Received data:", data);
+
+      // Validate incoming MQTT data.
       if (
         ![1, 2].includes(data.floorNumber) ||
         !Number.isFinite(data.voltage) ||
@@ -107,101 +184,69 @@ export const startMqttService = () => {
         return;
       }
 
+      // Validate light data if provided.
+      if (
+        data.lights !== undefined &&
+        (
+          !Array.isArray(data.lights) ||
+          data.lights.some((light) =>
+            !light ||
+            typeof light.deviceCode !== "string" ||
+            !["ON", "OFF"].includes(light.status) ||
+            !Number.isFinite(light.power) ||
+            light.power < 0
+          )
+        )
+      ) {
+        console.error("Invalid MQTT light data:", data);
+        return;
+      }
+
       const totalPower = data.power / 1000;
       const floorData = floorEnergyData[data.floorNumber];
 
-    const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Phnom_Penh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    }).format(new Date());
+      const today = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Phnom_Penh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
 
-    // Check whether this is a new day
-    if (floorData.readingDate !== today) {
-    floorData.firstEnergy = data.energy;
-    floorData.energyToday = 0;
-    floorData.readingDate = today;
-    } else {
-    floorData.energyToday = Number(
-        (data.energy - floorData.firstEnergy).toFixed(4)
-    );
-    }
-
-
-    let dbClient;
-    let dbClientHasError = false;
-
-    try {
-      dbClient = await pool.connect();
-
-      dbClient.on("error", (clientError) => {
-        dbClientHasError = true;
-
-        console.error(
-          "PostgreSQL client connection error:",
-          clientError.message
+      // Calculate today's energy consumption.
+      if (floorData.readingDate !== today) {
+        floorData.firstEnergy = data.energy;
+        floorData.energyToday = 0;
+        floorData.readingDate = today;
+      } else {
+        floorData.energyToday = Number(
+          (data.energy - floorData.firstEnergy).toFixed(4)
         );
+      }
+
+      // STEP 1: Save the reading locally first.
+      const savedReading = saveOfflineReading({
+        floorNumber: data.floorNumber,
+        voltage: data.voltage,
+        current: data.current,
+        totalPower,
+        energyToday: floorData.energyToday,
+        meterEnergy: data.energy,
+        lights: data.lights || [],
       });
-    
-      await dbClient.query("BEGIN");
-    
-      const result = await dbClient.query(
-        `INSERT INTO floor_live_readings
-        (floor_number, voltage, current, total_power, energy_today, meter_energy)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        RETURNING id`,
-        [
-          data.floorNumber,
-          data.voltage,
-          data.current,
-          totalPower,
-          floorData.energyToday,
-          data.energy,
-        ]
-      );
-    
-      if (Array.isArray(data.lights)) {
-        for (const light of data.lights) {
-          await dbClient.query(
-            `INSERT INTO light_readings
-            (reading_id, device_code, status, power)
-            VALUES ($1, $2, $3, $4)`,
-            [
-              result.rows[0].id,
-              light.deviceCode,
-              light.status,
-              light.status === "ON" ? light.power : 0,
-            ]
-          );
-        }
-      }
-    
-      await dbClient.query("COMMIT");
-    
+
       console.log(
-        `Floor ${data.floorNumber}: Reading saved successfully!`
+        `Floor ${data.floorNumber}: Saved locally!`,
+        `Event ID: ${savedReading.eventId}`
       );
-    
+
+      // STEP 2: Try uploading pending readings to Supabase.
+      await syncPendingReadings();
+
     } catch (error) {
-      if (dbClient) {
-        try {
-          await dbClient.query("ROLLBACK");
-        } catch (rollbackError) {
-          console.error("Rollback failed:", rollbackError.message);
-        }
-      }
-    
-      console.error("Error saving MQTT reading:", error.message);
-    
-    } finally {
-      if (dbClient) {
-        dbClient.release(dbClientHasError);
-      }
-    }
-  
-    } catch (error) {
-      console.error("Error processing MQTT message:", error.message);
+      console.error(
+        "Error processing MQTT message:",
+        error.message
+      );
     }
   });
 

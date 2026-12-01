@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Sidebar from "../components/dashboard/Sidebar";
 import Header from "../components/dashboard/Header";
 import {
@@ -40,6 +40,8 @@ function FirstFloor() {
         : []
     );
     
+    const lastRecordedAtRef = useRef(null);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [backendStatus, setBackendStatus] = useState("connecting");
@@ -51,54 +53,76 @@ function FirstFloor() {
   
 
   // Fetch live Floor 1 data.
-  useEffect(() => {
-    let isMounted = true;
+  // Fetch live Floor 1 data.
+useEffect(() => {
+  let isMounted = true;
+  let isFetching = false;
+  let currentTodayReadings = [];
 
-    const fetchFloorData = async () => {
-      try {
-        const [latestData, todayData] = await Promise.all([
-          getLatestFloorReading(1),
-          getTodayFloorReadings(1),
-        ]);
+  const fetchFloorData = async () => {
+    if (isFetching) return;
 
-        if (!isMounted) return;
+    isFetching = true;
 
-        setLatestReading(latestData);
-        setTodayReadings(Array.isArray(todayData) ? todayData : []);
-        setError("");
+    try {
+      const lastRecordedAt = lastRecordedAtRef.current;
 
-        // Save the latest successful data in localStorage.
-        localStorage.setItem(
+      const [latestData, newTodayData] = await Promise.all([
+        getLatestFloorReading(1),
+        getTodayFloorReadings(1, lastRecordedAt),
+      ]);
+
+      if (!isMounted) return;
+
+      if (lastRecordedAt === null) {
+        currentTodayReadings = newTodayData;
+      } else {
+        currentTodayReadings = [
+          ...currentTodayReadings,
+          ...newTodayData,
+        ];
+      }
+
+      if (currentTodayReadings.length > 0) {
+        lastRecordedAtRef.current =
+          currentTodayReadings[currentTodayReadings.length - 1].recordedAt;
+      }
+
+      setLatestReading(latestData);
+      setTodayReadings(currentTodayReadings);
+      setError("");
+
+      localStorage.setItem(
         CACHE_KEY,
         JSON.stringify({
-            latestReading: latestData,
-            todayReadings: Array.isArray(todayData) ? todayData : [],
+          latestReading: latestData,
+          todayReadings: currentTodayReadings,
         })
-        );
-      } catch (err) {
-        console.error("Error fetching Floor 1 data:", err);
+      );
+    } catch (err) {
+      console.error("Error fetching Floor 1 data:", err);
 
-        if (isMounted) {
-          setError("Unable to load live monitoring data.");
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+      if (isMounted) {
+        setError("Unable to load live monitoring data.");
       }
-    };
+    } finally {
+      isFetching = false;
 
-    fetchFloorData();
+      if (isMounted) {
+        setLoading(false);
+      }
+    }
+  };
 
-    // Refresh every 5 minutes.
-    // Refresh every 5 seconds.
-    const interval = setInterval(fetchFloorData, 5 * 1000);
+  fetchFloorData();
 
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, []);
+  const interval = setInterval(fetchFloorData, 5 * 1000);
+
+  return () => {
+    isMounted = false;
+    clearInterval(interval);
+  };
+}, []);
 
 
   // Check backend connection every 5 seconds.
@@ -267,48 +291,8 @@ const totalDayDuration = dayEnd.getTime() - dayStart.getTime();
 
   });
 
-  console.log(
-    "Today readings:",
-    todayReadings
-  );
   
-  console.log(
-    "Chart X-axis times:",
-    chartPoints.map((point) => formatTime(point.time))
-  );
-
-  console.log("Total chart points:", chartPoints.length);
-
-  console.log(
-    "First chart time:",
-    chartPoints.length > 0
-      ? formatTime(chartPoints[0].time)
-      : "No chart data yet"
-  );
-
-  console.log(
-    "Last chart time:",
-    chartPoints.length > 0
-      ? formatTime(chartPoints[chartPoints.length - 1].time)
-      : "No chart data yet"
-  );
-
-  console.log(
-    "Raw database timestamp:",
-    todayReadings[todayReadings.length - 1]?.recordedAt
-  );
   
-  console.log(
-    "Browser local time:",
-    new Date(todayReadings[todayReadings.length - 1]?.recordedAt).toString()
-  );
-  
-  console.log(
-    "Cambodia time:",
-    formatTime(
-      new Date(todayReadings[todayReadings.length - 1]?.recordedAt)
-    )
-  );
 
 
 
