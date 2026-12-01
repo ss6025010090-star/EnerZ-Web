@@ -1,3 +1,4 @@
+import argparse
 import json
 from collections import defaultdict
 from datetime import datetime
@@ -41,35 +42,40 @@ def get_local_date(timestamp):
     return timestamp.astimezone(TIMEZONE).date()
 
 
+
 def is_complete_day(day):
     """
-    Check whether readings cover nearly the entire day.
+    Check whether readings cover nearly the entire
+    Cambodia local day.
     """
 
     first_reading = datetime.fromisoformat(
         day["first_reading"]
-    )
+    ).astimezone(TIMEZONE)
 
     last_reading = datetime.fromisoformat(
         day["last_reading"]
-    )
+    ).astimezone(TIMEZONE)
 
     start_limit = first_reading.replace(
         hour=0,
         minute=30,
-        second=0
+        second=0,
+        microsecond=0
     )
 
     end_limit = last_reading.replace(
         hour=23,
         minute=30,
-        second=0
+        second=0,
+        microsecond=0
     )
 
     return (
         first_reading <= start_limit
         and last_reading >= end_limit
     )
+
 
 
 def calculate_positive_energy_usage(records, field):
@@ -110,7 +116,11 @@ def calculate_positive_energy_usage(records, field):
     return round(total_usage, 4), reset_count
 
 
-def collect_daily_readings(floor_number):
+def collect_daily_readings(
+    floor_number,
+    data_source="simulation",
+    readings=None
+):
     """
     Retrieve energy readings and group them by Cambodia local date.
 
@@ -118,10 +128,12 @@ def collect_daily_readings(floor_number):
     differences rather than max(energy_today) - min(energy_today).
     """
 
-    readings = get_recent_floor_readings(
-        floor_number,
-        days=30
-    )
+    if readings is None:
+        readings = get_recent_floor_readings(
+            floor_number,
+            days=30,
+            data_source=data_source
+        )
     daily_groups = defaultdict(list)
 
     for reading in readings:
@@ -231,12 +243,20 @@ def collect_daily_readings(floor_number):
     )
 
 
-def analyze_daily_energy(floor_number):
+def analyze_daily_energy(
+    floor_number,
+    data_source="simulation",
+    readings=None
+):
     """
     Analyze daily energy consumption and identify abnormal days.
     """
 
-    daily_results = collect_daily_readings(floor_number)
+    daily_results = collect_daily_readings(
+        floor_number,
+        data_source,
+        readings
+    )
 
     if not daily_results:
         return []
@@ -322,7 +342,7 @@ def analyze_daily_energy(floor_number):
     return daily_results
 
 
-def analyze_all_floors():
+def analyze_all_floors(data_source="simulation"):
     """Analyze energy consumption for Floor 1 and Floor 2."""
 
     results = {}
@@ -330,14 +350,26 @@ def analyze_all_floors():
     for floor_number in [1, 2]:
 
         results[f"floor_{floor_number}"] = analyze_daily_energy(
-            floor_number
+            floor_number,
+            data_source
         )
 
     return results
 
 
+
 if __name__ == "__main__":
 
-    analysis_results = analyze_all_floors()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--source",
+        choices=["simulation", "hardware"],
+        default="simulation"
+    )
+
+    args = parser.parse_args()
+
+    analysis_results = analyze_all_floors(args.source)
 
     print(json.dumps(analysis_results))
+

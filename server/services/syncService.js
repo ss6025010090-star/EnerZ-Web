@@ -51,6 +51,7 @@ export const syncPendingReadings = async () => {
         const result = await dbClient.query(
           `INSERT INTO floor_live_readings (
             floor_number,
+            data_source,
             voltage,
             current,
             total_power,
@@ -59,13 +60,14 @@ export const syncPendingReadings = async () => {
             recorded_at,
             source_event_id
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
           ON CONFLICT (source_event_id)
           WHERE source_event_id IS NOT NULL
           DO NOTHING
           RETURNING id`,
           [
             reading.floor_number,
+            reading.data_source,
             reading.voltage,
             reading.current,
             reading.total_power,

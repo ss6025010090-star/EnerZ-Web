@@ -8,27 +8,29 @@ export const saveOfflineReading = (data) => {
 
   const saveTransaction = offlineDb.transaction(() => {
     const result = offlineDb.prepare(`
-      INSERT INTO pending_readings (
-        event_id,
-        floor_number,
-        voltage,
-        current,
-        total_power,
-        energy_today,
-        meter_energy,
-        received_at
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      eventId,
-      data.floorNumber,
-      data.voltage,
-      data.current,
-      data.totalPower,
-      data.energyToday,
-      data.meterEnergy,
-      new Date().toISOString()
-    );
+        INSERT INTO pending_readings (
+          event_id,
+          floor_number,
+          data_source,
+          voltage,
+          current,
+          total_power,
+          energy_today,
+          meter_energy,
+          received_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        eventId,
+        data.floorNumber,
+        data.dataSource === "hardware" ? "hardware" : "simulation",
+        data.voltage,
+        data.current,
+        data.totalPower,
+        data.energyToday,
+        data.meterEnergy,
+        new Date().toISOString()
+      );
 
     const readingId = result.lastInsertRowid;
 

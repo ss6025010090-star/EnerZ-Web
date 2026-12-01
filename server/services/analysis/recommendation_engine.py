@@ -1,3 +1,4 @@
+import argparse
 import json
 import sys
 from pprint import pprint
@@ -109,12 +110,22 @@ def create_high_consumption_recommendation(anomaly):
     }
 
 
-def generate_floor_recommendations(floor_number):
+def generate_floor_recommendations(
+    floor_number,
+    data_source="simulation",
+    readings=None,
+    daily_results=None
+):
     """
     Generate recommendations for one floor based on anomaly results.
     """
 
-    analysis = analyze_floor_anomalies(floor_number)
+    analysis = analyze_floor_anomalies(
+        floor_number,
+        data_source,
+        readings,
+        daily_results
+    )
 
     recommendations = []
     reset_groups = {}
@@ -169,34 +180,63 @@ def generate_floor_recommendations(floor_number):
     }
 
 
-def generate_all_recommendations():
+
+def generate_all_recommendations(
+    data_source="simulation",
+    readings_by_floor=None,
+    daily_results_by_floor=None
+):
     """
     Generate recommendations for all campus floors.
+    Reuse readings and daily analysis results when provided.
     """
 
     results = {}
 
     for floor_number in [1, 2]:
 
-        results[f"floor_{floor_number}"] = (
-            generate_floor_recommendations(floor_number)
+        floor_key = f"floor_{floor_number}"
+
+        results[floor_key] = generate_floor_recommendations(
+            floor_number,
+            data_source,
+            (
+                readings_by_floor.get(floor_key)
+                if readings_by_floor is not None
+                else None
+            ),
+            (
+                daily_results_by_floor.get(floor_key)
+                if daily_results_by_floor is not None
+                else None
+            )
         )
 
     return results
 
 
+
+
 if __name__ == "__main__":
 
-    results = generate_all_recommendations()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--source",
+        choices=["simulation", "hardware"],
+        default="simulation"
+    )
+    parser.add_argument("--json", action="store_true")
+
+    args = parser.parse_args()
+
+    results = generate_all_recommendations(args.source)
 
     # Return JSON for Node.js integration.
-    if "--json" in sys.argv:
-
+    if args.json:
         print(json.dumps(results, indent=2))
 
     # Keep readable output for manual testing.
     else:
-
         for floor, data in results.items():
 
             print(f"\n========== {floor.upper()} ==========")

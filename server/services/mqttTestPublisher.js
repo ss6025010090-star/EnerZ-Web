@@ -29,6 +29,7 @@ const restoreMeterEnergy = async () => {
       SELECT meter_energy, received_at
       FROM pending_readings
       WHERE floor_number = ?
+        AND data_source = 'simulation'
       ORDER BY received_at DESC, id DESC
       LIMIT 1
     `).get(floorNumber);
@@ -42,11 +43,12 @@ const restoreMeterEnergy = async () => {
     try {
       const result = await pool.query(
         `SELECT meter_energy, recorded_at
-         FROM floor_live_readings
-         WHERE floor_number = $1
-           AND meter_energy IS NOT NULL
-         ORDER BY recorded_at DESC
-         LIMIT 1`,
+        FROM floor_live_readings
+        WHERE floor_number = $1
+          AND data_source = 'simulation'
+          AND meter_energy IS NOT NULL
+        ORDER BY recorded_at DESC
+        LIMIT 1`,
         [floorNumber]
       );
 

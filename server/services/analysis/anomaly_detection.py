@@ -20,16 +20,22 @@ DAILY_USAGE_MULTIPLIER = 1.5
 DAILY_USAGE_MINIMUM_INCREASE = 0.2
 
 
-def detect_meter_anomalies(floor_number):
+def detect_meter_anomalies(
+    floor_number,
+    data_source="simulation",
+    readings=None
+):
     """
     Detect sudden increases or decreases in meter energy
     between consecutive readings.
     """
 
-    readings = get_recent_floor_readings(
-        floor_number,
-        days=30
-    )
+    if readings is None:
+        readings = get_recent_floor_readings(
+            floor_number,
+            days=30,
+            data_source=data_source
+        )
 
     # Database results are newest first.
     # Sort them so we can compare readings chronologically.
@@ -91,13 +97,23 @@ def detect_meter_anomalies(floor_number):
     return anomalies
 
 
-def detect_high_daily_consumption(floor_number):
+def detect_high_daily_consumption(
+    floor_number,
+    data_source="simulation",
+    readings=None,
+    daily_results=None
+):
     """
     Compare daily consumption with the historical median
     and identify unusually high usage.
     """
 
-    daily_results = analyze_daily_energy(floor_number)
+    if daily_results is None:
+        daily_results = analyze_daily_energy(
+            floor_number,
+            data_source,
+            readings
+        )
 
     if not daily_results:
         return []
@@ -163,14 +179,43 @@ def detect_high_daily_consumption(floor_number):
     return anomalies
 
 
-def analyze_floor_anomalies(floor_number):
+
+def analyze_floor_anomalies(
+    floor_number,
+    data_source="simulation",
+    readings=None,
+    daily_results=None
+):
     """
     Run all anomaly checks for one floor.
     """
 
-    meter_anomalies = detect_meter_anomalies(floor_number)
+    if readings is None:
+        readings = get_recent_floor_readings(
+            floor_number,
+            days=30,
+            data_source=data_source
+        )
 
-    daily_anomalies = detect_high_daily_consumption(floor_number)
+    if daily_results is None:
+        daily_results = analyze_daily_energy(
+            floor_number,
+            data_source,
+            readings
+        )
+
+    meter_anomalies = detect_meter_anomalies(
+        floor_number,
+        data_source,
+        readings
+    )
+
+    daily_anomalies = detect_high_daily_consumption(
+        floor_number,
+        data_source,
+        readings,
+        daily_results
+    )
 
     return {
         "floor_number": floor_number,
@@ -182,7 +227,8 @@ def analyze_floor_anomalies(floor_number):
     }
 
 
-def analyze_all_floors():
+
+def analyze_all_floors(data_source="simulation"):
     """
     Analyze anomalies across Floor 1 and Floor 2.
     """
@@ -192,7 +238,8 @@ def analyze_all_floors():
     for floor_number in [1, 2]:
 
         results[f"floor_{floor_number}"] = analyze_floor_anomalies(
-            floor_number
+            floor_number,
+            data_source
         )
 
     return results

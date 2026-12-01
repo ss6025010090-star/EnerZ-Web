@@ -1,6 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
-import { getRecommendations } from "../services/recommendationApi";
+import { getActionPlanData } from "../services/recommendationApi";
 import "../styles/ActionPlans.css";
 
 import {
@@ -14,7 +14,7 @@ import {
 } from "react-icons/md";
 
 import { useNavigate } from "react-router-dom";
-import { getDailyAnalysis } from "../services/dailyAnalysisApi";
+
 
 const energyTips = [
   {
@@ -53,6 +53,7 @@ function ActionPlans() {
   const navigate = useNavigate();
 
   const [recommendationData, setRecommendationData] = useState({});
+  
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -74,36 +75,27 @@ function ActionPlans() {
   : historyDays.slice(0, 5);
 
   useEffect(() => {
-    const fetchRecommendations = async () => {
+    const fetchActionPlanData = async () => {
       try {
         setLoading(true);
+        setDailyAnalysisLoading(true);
         setError("");
-
-        const data = await getRecommendations();
-        setRecommendationData(data);
+  
+        const data = await getActionPlanData();
+  
+        setRecommendationData(data.recommendations || {});
+        setDailyAnalysis(data.daily_analysis || {});
+  
       } catch (err) {
-        setError("Unable to load energy recommendations.");
+        console.error("Failed to fetch Action Plans data:", err);
+        setError("Unable to load Action Plans data.");
       } finally {
         setLoading(false);
-      }
-    };
-
-    fetchRecommendations();
-  }, []);
-
-  useEffect(() => {
-    const fetchDailyAnalysis = async () => {
-      try {
-        const data = await getDailyAnalysis();
-        setDailyAnalysis(data);
-      } catch (error) {
-        console.error("Failed to fetch daily analysis:", error);
-      } finally {
         setDailyAnalysisLoading(false);
       }
     };
   
-    fetchDailyAnalysis();
+    fetchActionPlanData();
   }, []);
 
   // Collect recommendations from both floors

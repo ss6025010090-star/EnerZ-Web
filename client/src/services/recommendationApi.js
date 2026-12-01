@@ -3,16 +3,32 @@ import axios from "axios";
 
 const API_URL = "http://localhost:3001/api/recommendations";
 
-export const getRecommendations = async () => {
+export const getRecommendations = async (dataSource = "simulation") => {
   try {
-    const response = await axios.get(API_URL);
+    const response = await axios.get(API_URL, {
+      params: {
+        source: dataSource
+      }
+    });
+
     return response.data;
   } catch (error) {
-    console.error(
-      "Failed to fetch energy recommendations:",
-      error
-    );
+    console.error("Failed to fetch energy recommendations:", error);
+    throw error;
+  }
+};
 
+export const getActionPlanData = async (dataSource = "simulation") => {
+  try {
+    const response = await axios.get(`${API_URL}/combined`, {
+      params: {
+        source: dataSource
+      }
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error("Failed to fetch Action Plans data:", error);
     throw error;
   }
 };

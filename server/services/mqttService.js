@@ -15,18 +15,15 @@ import offlineDb from "../config/offlineDb.js";
 const MQTT_URL = "mqtt://localhost:1883";
 
 const floorEnergyData = {
-  1: {
-    firstEnergy: null,
-    energyToday: 0,
-    readingDate: null,
+  simulation: {
+    1: { firstEnergy: null, energyToday: 0, readingDate: null },
+    2: { firstEnergy: null, energyToday: 0, readingDate: null },
   },
-  2: {
-    firstEnergy: null,
-    energyToday: 0,
-    readingDate: null,
+  hardware: {
+    1: { firstEnergy: null, energyToday: 0, readingDate: null },
+    2: { firstEnergy: null, energyToday: 0, readingDate: null },
   },
 };
-
 // Restore today's energy baseline from Supabase.
 
 const getCambodiaDate = (date) => {
@@ -43,21 +40,26 @@ const restoreFloorEnergyData = async () => {
 
   // Read today's local SQLite readings.
   const localRows = offlineDb.prepare(`
-    SELECT floor_number, meter_energy, received_at
+    SELECT floor_number, data_source, meter_energy, received_at
     FROM pending_readings
     WHERE meter_energy IS NOT NULL
     ORDER BY received_at ASC, id ASC
   `).all();
 
-  const readingsByFloor = {
-    1: [],
-    2: [],
+  const readingsBySource = {
+    simulation: { 1: [], 2: [] },
+    hardware: { 1: [], 2: [] },
   };
 
   // Keep only readings from today in Cambodia.
   for (const row of localRows) {
-    if (getCambodiaDate(new Date(row.received_at)) === today) {
-      readingsByFloor[row.floor_number]?.push({
+    const source = row.data_source || "simulation";
+  
+    if (
+      getCambodiaDate(new Date(row.received_at)) === today &&
+      readingsBySource[source]?.[row.floor_number]
+    ) {
+      readingsBySource[source][row.floor_number].push({
         energy: Number(row.meter_energy),
         time: new Date(row.received_at).getTime(),
       });
@@ -67,7 +69,7 @@ const restoreFloorEnergyData = async () => {
   // Also retrieve today's cloud readings.
   try {
     const result = await pool.query(`
-      SELECT floor_number, meter_energy, recorded_at
+      SELECT floor_number, data_source, meter_energy, recorded_at
       FROM floor_live_readings
       WHERE meter_energy IS NOT NULL
         AND (recorded_at AT TIME ZONE 'Asia/Phnom_Penh')::date =
@@ -76,9 +78,11 @@ const restoreFloorEnergyData = async () => {
     `);
 
     for (const row of result.rows) {
-      if (!readingsByFloor[row.floor_number]) continue;
-
-      readingsByFloor[row.floor_number].push({
+      const source = row.data_source || "simulation";
+    
+      if (!readingsBySource[source]?.[row.floor_number]) continue;
+    
+      readingsBySource[source][row.floor_number].push({
         energy: Number(row.meter_energy),
         time: new Date(row.recorded_at).getTime(),
       });
@@ -93,12 +97,14 @@ const restoreFloorEnergyData = async () => {
   }
 
   // Calculate the starting energy for each floor.
+  // Calculate the starting energy for each source and floor.
+for (const source of ["simulation", "hardware"]) {
   for (const floorNumber of [1, 2]) {
-    const readings = readingsByFloor[floorNumber];
+    const readings = readingsBySource[source][floorNumber];
 
     if (readings.length === 0) {
       console.log(
-        `Floor ${floorNumber}: No readings available for today.`
+        `${source} - Floor ${floorNumber}: No readings available for today.`
       );
       continue;
     }
@@ -110,18 +116,19 @@ const restoreFloorEnergyData = async () => {
 
     const meterWasReset = latestEnergy < firstEnergy;
 
-    floorEnergyData[floorNumber].firstEnergy = meterWasReset
+    floorEnergyData[source][floorNumber].firstEnergy = meterWasReset
       ? latestEnergy
       : firstEnergy;
 
-    floorEnergyData[floorNumber].energyToday = 0;
-    floorEnergyData[floorNumber].readingDate = today;
+    floorEnergyData[source][floorNumber].energyToday = 0;
+    floorEnergyData[source][floorNumber].readingDate = today;
 
     console.log(
-      `Floor ${floorNumber}: Starting energy = ${floorEnergyData[floorNumber].firstEnergy}`,
+      `${source} - Floor ${floorNumber}: Starting energy = ${floorEnergyData[source][floorNumber].firstEnergy}`,
       meterWasReset ? "(reset detected)" : "(normal)"
     );
   }
+}
 
   console.log("Today's energy baseline restored.");
 };
@@ -203,7 +210,11 @@ export const startMqttService = () => {
       }
 
       const totalPower = data.power / 1000;
-      const floorData = floorEnergyData[data.floorNumber];
+
+      const source =
+        data.dataSource === "hardware" ? "hardware" : "simulation";
+
+      const floorData = floorEnergyData[source][data.floorNumber];
 
       const today = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Phnom_Penh",
@@ -226,6 +237,7 @@ export const startMqttService = () => {
       // STEP 1: Save the reading locally first.
       const savedReading = saveOfflineReading({
         floorNumber: data.floorNumber,
+        dataSource: source,
         voltage: data.voltage,
         current: data.current,
         totalPower,

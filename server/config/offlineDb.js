@@ -20,6 +20,7 @@ offlineDb.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     event_id TEXT NOT NULL UNIQUE,
     floor_number INTEGER NOT NULL,
+    data_source TEXT NOT NULL DEFAULT 'simulation',
     voltage REAL NOT NULL,
     current REAL NOT NULL,
     total_power REAL NOT NULL,
@@ -43,6 +44,15 @@ offlineDb.exec(`
     CREATE INDEX IF NOT EXISTS idx_pending_readings_synced
     ON pending_readings (synced, id);
 `);
+// Add data_source to existing databases if it is missing.
+const columns = offlineDb.pragma("table_info(pending_readings)");
+
+if (!columns.some((column) => column.name === "data_source")) {
+  offlineDb.exec(`
+    ALTER TABLE pending_readings
+    ADD COLUMN data_source TEXT NOT NULL DEFAULT 'simulation'
+  `);
+}
 
 console.log("Local SQLite database is ready!");
 

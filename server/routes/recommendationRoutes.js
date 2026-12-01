@@ -1,10 +1,12 @@
-
 import express from "express";
 
 import {
   getRecommendations,
-  getDailyAnalysis
+  getDailyAnalysis,
+  getActionPlanData
 } from "../controllers/recommendationController.js";
+
+
 
 const router = express.Router();
 
@@ -13,5 +15,8 @@ router.get("/", getRecommendations);
 
 // Daily energy analysis
 router.get("/daily-analysis", getDailyAnalysis);
+
+// Combined Action Plans data
+router.get("/combined", getActionPlanData);
 
 export default router;

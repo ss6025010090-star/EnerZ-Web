@@ -1,30 +1,57 @@
 
-from sqlalchemy import text
+import os
 
-from services.forecasting.database import get_database_engine
+from dotenv import load_dotenv
+from sqlalchemy import text, create_engine
+from services.forecasting.database import SERVER_DIR
+
+load_dotenv(SERVER_DIR / ".env")
+
+SUPABASE_DATABASE_URL = os.getenv("DATABASE_URL")
 
 
+_analysis_engine = None
 
-def get_recent_floor_readings(floor_number, days=30):
+
+def get_analysis_database_engine():
+    global _analysis_engine
+
+    if not SUPABASE_DATABASE_URL:
+        raise ValueError("DATABASE_URL is missing from server/.env")
+
+    if _analysis_engine is None:
+        from sqlalchemy.engine import make_url
+
+        database_url = make_url(SUPABASE_DATABASE_URL).set(
+            drivername="postgresql+psycopg2"
+        )
+
+        _analysis_engine = create_engine(
+            database_url,
+            pool_size=5,
+            max_overflow=2,
+            pool_pre_ping=True
+        )
+
+    return _analysis_engine
+
+
+def get_recent_floor_readings(floor_number, days=30, data_source="simulation"):
     """
-    Retrieve energy readings for a specific floor
-    within the last specified number of days.
+    Retrieve energy readings for a specific floor,
+    data source, and number of days.
     """
 
-    engine = get_database_engine()
+    engine = get_analysis_database_engine()
 
     query = text("""
         SELECT
-            id,
-            floor_number,
-            voltage,
-            current,
-            total_power,
             energy_today,
             recorded_at,
             meter_energy
         FROM floor_live_readings
         WHERE floor_number = :floor_number
+          AND data_source = :data_source
           AND recorded_at >= NOW() - (:days * INTERVAL '1 day')
         ORDER BY recorded_at ASC
     """)
@@ -34,11 +61,13 @@ def get_recent_floor_readings(floor_number, days=30):
             query,
             {
                 "floor_number": floor_number,
-                "days": days
+                "days": days,
+                "data_source": data_source
             }
         )
 
         return [dict(row._mapping) for row in result]
+
 
 
 
@@ -47,7 +76,7 @@ def get_recent_light_readings(floor_number, limit=1000):
     Retrieve recent lighting readings for a specific floor.
     """
 
-    engine = get_database_engine()
+    engine = get_analysis_database_engine()
 
     query = text("""
         SELECT

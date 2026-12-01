@@ -9,10 +9,8 @@ const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Server directory
 const serverDir = path.resolve(__dirname, "..");
 
-// Reuse the existing Python virtual environment
 const pythonPath = path.join(
   serverDir,
   "services",
@@ -22,14 +20,22 @@ const pythonPath = path.join(
   "python"
 );
 
+// Only allow the two supported data sources.
+const getDataSource = (req) =>
+  req.query.source === "hardware" ? "hardware" : "simulation";
+
 export const getRecommendations = async (req, res) => {
   try {
+    const dataSource = getDataSource(req);
+
     const { stdout } = await execFileAsync(
       pythonPath,
       [
         "-m",
-        "services.analysis.recommendation_engine",
-        "--json"
+        "services.analysis.action_plan_analysis",
+        "--json",
+        "--source",
+        dataSource
       ],
       {
         cwd: serverDir,
@@ -38,9 +44,9 @@ export const getRecommendations = async (req, res) => {
       }
     );
 
-    const recommendationData = JSON.parse(stdout);
+    const actionPlanData = JSON.parse(stdout);
 
-    res.status(200).json(recommendationData);
+    res.status(200).json(actionPlanData.recommendations);
 
   } catch (error) {
     console.error(
@@ -54,35 +60,74 @@ export const getRecommendations = async (req, res) => {
   }
 };
 
-
 export const getDailyAnalysis = async (req, res) => {
-    try {
-      const { stdout } = await execFileAsync(
-        pythonPath,
-        [
-          "-m",
-          "services.analysis.energy_analysis"
-        ],
-        {
-          cwd: serverDir,
-          timeout: 60000,
-          maxBuffer: 10 * 1024 * 1024
-        }
-      );
-  
-      const analysisData = JSON.parse(stdout);
-  
-      res.status(200).json(analysisData);
-  
-    } catch (error) {
-      console.error(
-        "Daily Analysis API error:",
-        error.stderr || error
-      );
-  
-      res.status(500).json({
-        message: "Failed to generate daily energy analysis."
-      });
-    }
-  };
-  
+  try {
+    const dataSource = getDataSource(req);
+
+    const { stdout } = await execFileAsync(
+      pythonPath,
+      [
+        "-m",
+        "services.analysis.energy_analysis",
+        "--source",
+        dataSource
+      ],
+      {
+        cwd: serverDir,
+        timeout: 60000,
+        maxBuffer: 10 * 1024 * 1024
+      }
+    );
+
+    const analysisData = JSON.parse(stdout);
+
+    res.status(200).json(analysisData);
+
+  } catch (error) {
+    console.error(
+      "Daily Analysis API error:",
+      error.stderr || error
+    );
+
+    res.status(500).json({
+      message: "Failed to generate daily energy analysis."
+    });
+  }
+};
+
+
+export const getActionPlanData = async (req, res) => {
+  try {
+    const dataSource = getDataSource(req);
+
+    const { stdout } = await execFileAsync(
+      pythonPath,
+      [
+        "-m",
+        "services.analysis.action_plan_analysis",
+        "--source",
+        dataSource
+      ],
+      {
+        cwd: serverDir,
+        timeout: 60000,
+        maxBuffer: 10 * 1024 * 1024
+      }
+    );
+
+    const actionPlanData = JSON.parse(stdout);
+
+    res.status(200).json(actionPlanData);
+
+  } catch (error) {
+    console.error(
+      "Combined Action Plans API error:",
+      error.stderr || error
+    );
+
+    res.status(500).json({
+      message: "Failed to generate Action Plans data."
+    });
+  }
+};
+
