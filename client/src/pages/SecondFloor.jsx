@@ -492,8 +492,8 @@ const totalDayDuration = dayEnd.getTime() - dayStart.getTime();
                             point.time.getTime() - previousPoint.time.getTime();
 
                         // Connect points only when they are 15 minutes apart.
-                        if (timeDifference !== 15 * 60 * 1000) {
-                            return null;
+                        if (timeDifference <= 0) {
+                          return null;
                         }
 
                         return (

@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "../../styles/header.css";
 
 import { IoNotificationsOutline } from "react-icons/io5";
@@ -15,6 +16,19 @@ import {
 import { supabase } from "../../config/supabaseClient";
 
 function Header({ onMenuClick }) {
+
+  const location = useLocation();
+
+  const pageTitles = {
+    "/": "Dashboard",
+    "/first-floor": "First Floor",
+    "/second-floor": "Second Floor",
+    "/ai-forecasting": "AI Forecasting",
+    "/action-plans": "Action Plans",
+  };
+
+  const pageTitle = pageTitles[location.pathname] || "Dashboard";
+
   const [currentTime, setCurrentTime] = useState(new Date());
   const [user, setUser] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
@@ -116,7 +130,7 @@ function Header({ onMenuClick }) {
           <FiMenu size={24} />
         </button>
 
-        <h1>Dashboard</h1>
+        <h1>{pageTitle}</h1>
       </div>
 
       <div className="header-right">
