@@ -43,19 +43,36 @@ def get_local_date(timestamp):
 
 
 
+
 def is_complete_day(day):
     """
     Check whether readings cover nearly the entire
     Cambodia local day.
     """
 
-    first_reading = datetime.fromisoformat(
-        day["first_reading"]
-    ).astimezone(TIMEZONE)
+    first_value = day["first_reading"]
+    last_value = day["last_reading"]
 
-    last_reading = datetime.fromisoformat(
-        day["last_reading"]
-    ).astimezone(TIMEZONE)
+    first_reading = (
+        first_value
+        if isinstance(first_value, datetime)
+        else datetime.fromisoformat(first_value)
+    )
+
+    last_reading = (
+        last_value
+        if isinstance(last_value, datetime)
+        else datetime.fromisoformat(last_value)
+    )
+
+    if first_reading.tzinfo is None:
+        first_reading = first_reading.replace(tzinfo=TIMEZONE)
+
+    if last_reading.tzinfo is None:
+        last_reading = last_reading.replace(tzinfo=TIMEZONE)
+
+    first_reading = first_reading.astimezone(TIMEZONE)
+    last_reading = last_reading.astimezone(TIMEZONE)
 
     start_limit = first_reading.replace(
         hour=0,
@@ -75,6 +92,7 @@ def is_complete_day(day):
         first_reading <= start_limit
         and last_reading >= end_limit
     )
+
 
 
 
@@ -116,16 +134,14 @@ def calculate_positive_energy_usage(records, field):
     return round(total_usage, 4), reset_count
 
 
+
 def collect_daily_readings(
     floor_number,
     data_source="simulation",
     readings=None
 ):
     """
-    Retrieve energy readings and group them by Cambodia local date.
-
-    Daily usage is calculated from positive consecutive meter-energy
-    differences rather than max(energy_today) - min(energy_today).
+    Retrieve pre-calculated daily summaries from PostgreSQL.
     """
 
     if readings is None:
@@ -134,106 +150,56 @@ def collect_daily_readings(
             days=30,
             data_source=data_source
         )
-    daily_groups = defaultdict(list)
-
-    for reading in readings:
-
-        recorded_at = reading["recorded_at"]
-
-        usage_date = get_local_date(recorded_at)
-
-        daily_groups[usage_date].append(reading)
 
     daily_results = []
 
-    for usage_date, records in daily_groups.items():
+    for reading in readings:
 
-        # Database readings are returned newest first.
-        # Sort oldest first before calculating consecutive differences.
-        records.sort(
-            key=lambda record: record["recorded_at"]
+        usage_date = reading["usage_date"]
+
+        if hasattr(usage_date, "isoformat"):
+            usage_date = usage_date.isoformat()
+        else:
+            usage_date = str(usage_date)
+
+        first_reading = reading["first_reading"]
+        last_reading = reading["last_reading"]
+
+        daily_energy = convert_to_float(
+            reading["daily_energy_kwh"]
         )
 
-        energy_values = [
-            convert_to_float(record["energy_today"])
-            for record in records
-            if record["energy_today"] is not None
-        ]
-
-        meter_values = [
-            convert_to_float(record["meter_energy"])
-            for record in records
-            if record["meter_energy"] is not None
-        ]
-
-        if not energy_values and not meter_values:
-            continue
-
-        # Use meter_energy as the primary energy counter.
-        if meter_values:
-
-            daily_energy, reset_count = (
-                calculate_positive_energy_usage(
-                    records,
-                    "meter_energy"
-                )
-            )
-
-            energy_source = "meter_energy"
-
-        else:
-
-            # Fallback only when meter_energy is unavailable.
-            daily_energy, reset_count = (
-                calculate_positive_energy_usage(
-                    records,
-                    "energy_today"
-                )
-            )
-
-            energy_source = "energy_today"
-
-        meter_difference = None
-
-        if meter_values:
-            meter_difference = round(
-                max(meter_values) - min(meter_values),
-                4
-            )
-
-        timestamps = [
-            record["recorded_at"]
-            for record in records
-        ]
+        reset_count = int(
+            reading["counter_reset_count"] or 0
+        )
 
         daily_results.append({
             "floor_number": floor_number,
-            "usage_date": usage_date.isoformat(),
-            "reading_count": len(records),
+            "usage_date": usage_date,
+            "reading_count": int(reading["reading_count"]),
 
-            "first_reading": min(timestamps).isoformat(),
-            "last_reading": max(timestamps).isoformat(),
+            "first_reading": first_reading.isoformat(),
+            "last_reading": last_reading.isoformat(),
 
-            "lowest_energy": (
-                min(energy_values)
-                if energy_values
-                else None
+            "lowest_energy": convert_to_float(
+                reading["lowest_energy"]
             ),
 
-            "highest_energy": (
-                max(energy_values)
-                if energy_values
-                else None
+            "highest_energy": convert_to_float(
+                reading["highest_energy"]
             ),
 
-            "daily_energy_kwh": daily_energy,
+            "daily_energy_kwh": (
+                daily_energy if daily_energy is not None else 0.0
+            ),
 
-            "meter_energy_difference": meter_difference,
+            "meter_energy_difference": convert_to_float(
+                reading["meter_energy_difference"]
+            ),
 
-            "energy_source": energy_source,
+            "energy_source": reading["energy_source"],
 
             "counter_reset_count": reset_count,
-
             "counter_reset_detected": reset_count > 0
         })
 
@@ -241,6 +207,7 @@ def collect_daily_readings(
         daily_results,
         key=lambda item: item["usage_date"]
     )
+
 
 
 def analyze_daily_energy(

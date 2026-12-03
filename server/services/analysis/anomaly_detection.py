@@ -2,7 +2,10 @@
 from datetime import datetime
 from pprint import pprint
 
-from .database import get_recent_floor_readings
+from .database import (
+    get_recent_floor_readings,
+    get_recent_meter_anomalies
+)
 from .energy_analysis import analyze_daily_energy
 
 # Detect meter counter decreases larger than the tolerance
@@ -27,72 +30,54 @@ def detect_meter_anomalies(
 ):
     """
     Detect sudden increases or decreases in meter energy
-    between consecutive readings.
+    using database-processed meter events.
     """
 
-    if readings is None:
-        readings = get_recent_floor_readings(
-            floor_number,
-            days=30,
-            data_source=data_source
-        )
-
-    # Database results are newest first.
-    # Sort them so we can compare readings chronologically.
-    readings = sorted(
-        readings,
-        key=lambda item: item["recorded_at"]
+    meter_events = get_recent_meter_anomalies(
+        floor_number,
+        days=30,
+        data_source=data_source
     )
 
     anomalies = []
 
-    for index in range(1, len(readings)):
+    for event in meter_events:
 
-        previous = readings[index - 1]
-        current = readings[index]
-
-        previous_energy = previous["meter_energy"]
-        current_energy = current["meter_energy"]
-
-        if previous_energy is None or current_energy is None:
-            continue
-
-        previous_energy = float(previous_energy)
-        current_energy = float(current_energy)
-
-        energy_change = current_energy - previous_energy
+        previous_energy = float(event["previous_reading"])
+        current_energy = float(event["current_reading"])
+        energy_change = float(event["energy_change_kwh"])
 
         if energy_change > METER_JUMP_THRESHOLD_KWH:
 
-            anomalies.append({
-                "type": "sudden_meter_increase",
-                "floor_number": floor_number,
-                "severity": "high",
-                "previous_reading": previous_energy,
-                "current_reading": current_energy,
-                "energy_change_kwh": round(energy_change, 4),
-                "recorded_at": current["recorded_at"].isoformat(),
-                "message": (
-                    "Meter energy increased unusually "
-                    "between consecutive readings."
-                )
-            })
+            anomaly_type = "sudden_meter_increase"
+            severity = "high"
+            message = (
+                "Meter energy increased unusually "
+                "between consecutive readings."
+            )
 
         elif energy_change < -COUNTER_RESET_THRESHOLD_KWH:
 
-            anomalies.append({
-                "type": "meter_counter_reset",
-                "floor_number": floor_number,
-                "severity": "low",
-                "previous_reading": previous_energy,
-                "current_reading": current_energy,
-                "energy_change_kwh": round(energy_change, 4),
-                "recorded_at": current["recorded_at"].isoformat(),
-                "message": (
-                    "Meter energy counter decreased unexpectedly. "
-                    "This may indicate a meter reset or data-source reinitialization."
-                )
-            })
+            anomaly_type = "meter_counter_reset"
+            severity = "low"
+            message = (
+                "Meter energy counter decreased unexpectedly. "
+                "This may indicate a meter reset or data-source reinitialization."
+            )
+
+        else:
+            continue
+
+        anomalies.append({
+            "type": anomaly_type,
+            "floor_number": floor_number,
+            "severity": severity,
+            "previous_reading": previous_energy,
+            "current_reading": current_energy,
+            "energy_change_kwh": round(energy_change, 4),
+            "recorded_at": event["recorded_at"].isoformat(),
+            "message": message
+        })
 
     return anomalies
 
@@ -251,7 +236,7 @@ if __name__ == "__main__":
 
     for floor, analysis in results.items():
 
-        print(f"\n========== {floor.upper()} ==========")
+        print(f"\n {floor.upper()} ")
 
         print("\nTotal anomalies:")
         print(analysis["total_anomalies"])

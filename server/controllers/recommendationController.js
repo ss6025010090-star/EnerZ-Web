@@ -33,7 +33,6 @@ export const getRecommendations = async (req, res) => {
       [
         "-m",
         "services.analysis.action_plan_analysis",
-        "--json",
         "--source",
         dataSource
       ],
