@@ -1,7 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Sidebar from "../components/dashboard/Sidebar";
-import Header from "../components/dashboard/Header";
+
 import {
   MdBolt,
   MdDevices,
@@ -18,7 +17,7 @@ import "../styles/first-floor.css";
 
 function FirstFloor() {
 
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    
 
     const CACHE_KEY = "floor1_live_readings";
 
@@ -52,7 +51,7 @@ function FirstFloor() {
     });
   
 
-  // Fetch live Floor 1 data.
+  
   // Fetch live Floor 1 data.
 useEffect(() => {
   let isMounted = true;
@@ -301,23 +300,7 @@ const totalDayDuration = dayEnd.getTime() - dayStart.getTime();
 
 
   return (
-    <div className="dashboard">
-      <Sidebar
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-      />
-
-      {isSidebarOpen && (
-        <div
-          className="sidebar-overlay"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
-
-      <main className="main-content">
-        <Header onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
-
-        <div className="first-floor-page">
+    <div className="first-floor-page">
 
           
           <section className="floor-banner">
@@ -730,8 +713,6 @@ const totalDayDuration = dayEnd.getTime() - dayStart.getTime();
           </section>
 
         </div>
-      </main>
-    </div>
   );
 }
 

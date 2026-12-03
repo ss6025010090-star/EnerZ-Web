@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 
-import Sidebar from "../components/dashboard/Sidebar";
-import Header from "../components/dashboard/Header";
+
 import "../styles/dashboard.css";
 import KPICard from "../components/dashboard/KPICard";
 import { getKPI } from "../services/dashboardApi";
@@ -24,7 +23,7 @@ import {
 
 function Dashboard() {
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  
 
   const months = {
     2026: [
@@ -111,164 +110,118 @@ function Dashboard() {
     loadKPI();
   }, [selectedMonth]);
 
-  return (
-    <div className="dashboard">
+  
+return (
+  <>
+    <div className="filter-bar">
 
-      <Sidebar
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-      />
+      <div className="filter-group">
+        <label>Year</label>
 
-      {isSidebarOpen && (
-        <div
-          className="sidebar-overlay"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
+        <select
+          value={selectedYear}
+          onChange={(e) => {
+            const year = e.target.value;
+            setSelectedYear(year);
+            setSelectedMonth(`Jan-${year.slice(2)}`);
+          }}
+        >
+          <option value="2026">2026</option>
+          <option value="2025">2025</option>
+          <option value="2024">2024</option>
+          <option value="2023">2023</option>
+        </select>
+      </div>
 
-      <div className="main-content">
+      <div className="filter-group">
+        <label>Month</label>
 
-        <Header
-          onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)}
-        />
-
-        <div className="filter-bar">
-
-          <div className="filter-group">
-
-            <label>Year</label>
-
-            <select
-              value={selectedYear}
-              onChange={(e) => {
-                const year = e.target.value;
-
-                setSelectedYear(year);
-
-                setSelectedMonth(`Jan-${year.slice(2)}`);
-              }}
-            >
-
-              <option value="2026">2026</option>
-              <option value="2025">2025</option>
-              <option value="2024">2024</option>
-              <option value="2023">2023</option>
-
-            </select>
-
-          </div>
-
-          <div className="filter-group">
-
-            <label>Month</label>
-
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-            >
-
-              {months[selectedYear].map((month) => (
-
-                <option
-                  key={month}
-                  value={month}
-                >
-                  {month}
-                </option>
-
-              ))}
-
-            </select>
-
-          </div>
-
-        </div>
-
-        <div className="kpi-container">
-
-            <KPICard
-
-                title="Total Consumption"
-                value={kpiData?.total_kwh ?? "-"}
-                unit="kWh"
-                subtitle={`${kpiData?.change_percent ?? 0}% vs last month`}
-                icon={<MdBolt />}
-                iconColor="#1565C0"
-                iconBackground="#D9ECFF"
-                valueColor="#1565C0"
-
-            />
-
-            <KPICard
-
-                title="Monthly Cost"
-                value={kpiData?.expense ?? "-"}
-                subtitle="Based on $0.158/kWh"
-                icon={<MdAttachMoney />}
-                iconColor="#2E7D32"
-                iconBackground="#DDEFD9"
-                valueColor="#2E7D32"
-
-            />
-
-            <KPICard
-
-                title="Active Floor"
-                value="2"
-                subtitle="All floors monitored"
-                icon={<MdApartment />}
-                iconColor="#D97706"
-                iconBackground="#FDEBD2"
-                valueColor="#f28a0b"
-
-            />
-
-            <KPICard
-
-                title="Average Usage"
-
-                value={
-                    kpiData
-                      ? Number(kpiData.average_daily_usage).toFixed(2)
-                      : "-"
-                }
-
-                unit="kWh"
-                subtitle="Per Day"
-                icon={<MdTrendingUp />}
-                iconColor="#C026D3"
-                iconBackground="#F9D8FF"
-                valueColor="1565C0"
-
-            />
-
-        </div>
-        <div className="chart-section">
-
-            <ChartSwitch
-                view={view}
-                setView={setView}
-            />
-
-            <div className="contain-chart">
-                {
-                view === "chart"
-                    ? (
-                        <ChartTab
-                        selectedYear={selectedYear}
-                        selectedMonth={selectedMonth}
-                        />
-                    )
-                    : <UsageTable selectedYear={selectedYear} />
-                }
-            </div>
-
-        </div>
-
+        <select
+          value={selectedMonth}
+          onChange={(e) => setSelectedMonth(e.target.value)}
+        >
+          {months[selectedYear].map((month) => (
+            <option key={month} value={month}>
+              {month}
+            </option>
+          ))}
+        </select>
       </div>
 
     </div>
-  );
+
+    <div className="kpi-container">
+
+      <KPICard
+        title="Total Consumption"
+        value={kpiData?.total_kwh ?? "-"}
+        unit="kWh"
+        subtitle={`${kpiData?.change_percent ?? 0}% vs last month`}
+        icon={<MdBolt />}
+        iconColor="#1565C0"
+        iconBackground="#D9ECFF"
+        valueColor="#1565C0"
+      />
+
+      <KPICard
+        title="Monthly Cost"
+        value={kpiData?.expense ?? "-"}
+        subtitle="Based on $0.158/kWh"
+        icon={<MdAttachMoney />}
+        iconColor="#2E7D32"
+        iconBackground="#DDEFD9"
+        valueColor="#2E7D32"
+      />
+
+      <KPICard
+        title="Active Floor"
+        value="2"
+        subtitle="All floors monitored"
+        icon={<MdApartment />}
+        iconColor="#D97706"
+        iconBackground="#FDEBD2"
+        valueColor="#f28a0b"
+      />
+
+      <KPICard
+        title="Average Usage"
+        value={
+          kpiData
+            ? Number(kpiData.average_daily_usage).toFixed(2)
+            : "-"
+        }
+        unit="kWh"
+        subtitle="Per Day"
+        icon={<MdTrendingUp />}
+        iconColor="#C026D3"
+        iconBackground="#F9D8FF"
+        valueColor="#1565C0"
+      />
+
+    </div>
+
+    <div className="chart-section">
+
+      <ChartSwitch
+        view={view}
+        setView={setView}
+      />
+
+      <div className="contain-chart">
+        {view === "chart" ? (
+          <ChartTab
+            selectedYear={selectedYear}
+            selectedMonth={selectedMonth}
+          />
+        ) : (
+          <UsageTable selectedYear={selectedYear} />
+        )}
+      </div>
+
+    </div>
+  </>
+);
+
 }
 
 export default Dashboard;

@@ -130,7 +130,7 @@ function Header({ onMenuClick }) {
           <FiMenu size={24} />
         </button>
 
-        <h1>{pageTitle}</h1>
+        
       </div>
 
       <div className="header-right">

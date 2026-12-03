@@ -236,3 +236,10 @@
         min-width: 0;
     }
 }
+
+/* Hide sidebar on desktop when collapsed */
+@media (min-width: 601px) {
+    .dashboard.sidebar-collapsed > .sidebar {
+        display: none;
+    }
+}

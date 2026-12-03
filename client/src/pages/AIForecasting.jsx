@@ -1,8 +1,7 @@
 
 import { useEffect, useState } from "react";
 
-import Sidebar from "../components/dashboard/Sidebar";
-import Header from "../components/dashboard/Header";
+
 import KPICard from "../components/dashboard/KPICard";
 
 import { getForecastingData } from "../services/forecastingApi";
@@ -85,7 +84,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 
 function AIForecasting() {
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+ 
 
   const [forecastData, setForecastData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -165,26 +164,10 @@ function AIForecasting() {
   // Loading state
   if (loading) {
     return (
-      <div className="dashboard ai-forecasting-page">
-        <Sidebar
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-        />
-
-        {isSidebarOpen && (
-          <div
-            className="sidebar-overlay"
-            onClick={() => setIsSidebarOpen(false)}
-          />
-        )}
-
-        <div className="main-content">
-          <Header onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
-
-          <div className="forecast-message">
-            <div className="forecast-spinner"></div>
-            <p>Loading AI forecasting data...</p>
-          </div>
+      <div className="ai-forecasting-page">
+        <div className="forecast-message">
+          <div className="forecast-spinner"></div>
+          <p>Loading AI forecasting data...</p>
         </div>
       </div>
     );
@@ -193,54 +176,24 @@ function AIForecasting() {
   // Error state
   if (error) {
     return (
-      <div className="dashboard ai-forecasting-page">
-        <Sidebar
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-        />
-
-        {isSidebarOpen && (
-          <div
-            className="sidebar-overlay"
-            onClick={() => setIsSidebarOpen(false)}
-          />
-        )}
-
-        <div className="main-content">
-          <Header onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
-
-          <div className="forecast-message forecast-error">
-            <h3>Forecasting Data Unavailable</h3>
-            <p>{error}</p>
-
-            <button
-              className="forecast-retry-btn"
-              onClick={() => window.location.reload()}
-            >
-              Try Again
-            </button>
-          </div>
+      <div className="ai-forecasting-page">
+        <div className="forecast-message forecast-error">
+          <h3>Forecasting Data Unavailable</h3>
+          <p>{error}</p>
+  
+          <button
+            className="forecast-retry-btn"
+            onClick={() => window.location.reload()}
+          >
+            Try Again
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="dashboard ai-forecasting-page">
-        <Sidebar
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-        />
-
-        {isSidebarOpen && (
-          <div
-            className="sidebar-overlay"
-            onClick={() => setIsSidebarOpen(false)}
-          />
-        )}
-
-      <div className="main-content">
-        <Header onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
+    <div className="ai-forecasting-page">
 
         
 
@@ -582,7 +535,6 @@ function AIForecasting() {
         </div>
 
       </div>
-    </div>
   );
 }
 

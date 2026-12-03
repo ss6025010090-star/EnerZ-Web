@@ -208,8 +208,9 @@
 
 
 /* Hamburger Menu */
+/* Hamburger Menu */
 .menu-toggle {
-  display: none;
+  display: flex;
   width: 40px;
   height: 40px;
   border: none;
@@ -219,6 +220,7 @@
   cursor: pointer;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 /* Mobile Header */
@@ -232,8 +234,7 @@
   .header-left {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-width: 0;
+    gap: 12px;
   }
 
   .header-left h1 {
