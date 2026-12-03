@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const API_URL =
-  "https://discovery-ride-member-tapes.trycloudflare.com/api/recommendations";
+  "https://explaining-somebody-extra-alfred.trycloudflare.com";
 
 export const getRecommendations = async (dataSource = "simulation") => {
   try {
