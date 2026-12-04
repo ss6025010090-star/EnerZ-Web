@@ -183,7 +183,7 @@ function TrendChart({ selectedYear, selectedMonth }) {
               />
 
               <Area
-                type="monotone"
+                type="linear"
                 dataKey="total_kwh"
                 stroke="#5B9BD5"
                 fill="#DCEAF7"
@@ -307,7 +307,7 @@ function TrendChart({ selectedYear, selectedMonth }) {
               />
 
               <Area
-                type="monotone"
+                type="linear"
                 dataKey="expense"
                 stroke="#4F8A38"
                 fill="#E5F0E1"
