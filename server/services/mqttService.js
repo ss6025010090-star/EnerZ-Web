@@ -209,6 +209,27 @@ export const startMqttService = () => {
         return;
       }
 
+            // Reject physically impossible PZEM hardware readings.
+            if (data.dataSource === "hardware") {
+              const apparentPower = data.voltage * data.current;
+            
+              const isLightOff =
+                data.voltage === 0 &&
+                data.current === 0 &&
+                data.power === 0;
+            
+              const isValidLightOn =
+                data.voltage >= 80 &&
+                data.voltage <= 260 &&
+                data.current <= 100 &&
+                data.power <= apparentPower * 1.1 + 5;
+            
+              if (!isLightOff && !isValidLightOn) {
+                console.error("Invalid hardware measurement rejected:", data);
+                return;
+              }
+            }
+
       const totalPower = data.power / 1000;
 
       const source =

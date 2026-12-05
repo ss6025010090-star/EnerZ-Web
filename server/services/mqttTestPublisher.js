@@ -137,11 +137,17 @@ export const startMqttTestPublisher = () => {
     };
   };
 
-  const publishFloorReadings = () => {
-    [1, 2].forEach((floorNumber) => {
-      const reading = generateReading(floorNumber);
-      const topic = `enersight/floor${floorNumber}`;
+  
 
+  const publishFloorReadings = () => {
+    for (const floorNumber of [1, 2]) {
+      const reading = {
+        ...generateReading(floorNumber),
+        dataSource: "simulation",
+      };
+  
+      const topic = `enersight/floor${floorNumber}`;
+  
       client.publish(topic, JSON.stringify(reading), (error) => {
         if (error) {
           console.error(
@@ -155,8 +161,10 @@ export const startMqttTestPublisher = () => {
           );
         }
       });
-    });
+    }
   };
+  
+
 
   client.on("connect", async () => {
     console.log("MQTT Test Publisher connected!");
