@@ -145,15 +145,7 @@ function Header({ onMenuClick }) {
         </div>
 
         
-        <button className="icon-button">
-          <IoNotificationsOutline size={22} />
-          <span className="notification-dot"></span>
-        </button>
-
         
-        <button className="icon-button">
-          <FiSettings size={20} />
-        </button>
 
         
         {!user ? (
