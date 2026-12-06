@@ -91,8 +91,18 @@ def get_recent_floor_readings(floor_number, days=30, data_source="simulation"):
                 ) AS usage_date
             FROM floor_live_readings
             WHERE floor_number = :floor_number
-              AND data_source = :data_source
-              AND recorded_at >= NOW() - (:days * INTERVAL '1 day')
+                AND data_source = :data_source
+                AND recorded_at >= NOW() - (:days * INTERVAL '1 day')
+                AND (
+                    :data_source <> 'hardware'
+                    OR (
+                        voltage BETWEEN 80 AND 260
+                        AND current BETWEEN 0 AND 100
+                        AND total_power >= 0
+                        AND total_power <=
+                            (voltage * current * 1.1 + 5) / 1000.0
+                    )
+                )
         ),
 
         daily_base AS (
@@ -232,81 +242,7 @@ def get_recent_floor_readings(floor_number, days=30, data_source="simulation"):
 
     
 
-def get_recent_meter_anomalies(floor_number, days=30, data_source="simulation"):
-    engine = get_analysis_database_engine()
-
-    query = text("""
-        WITH period_readings AS (
-            SELECT id, meter_energy, recorded_at
-            FROM floor_live_readings
-            WHERE floor_number = :floor_number
-              AND data_source = :data_source
-              AND recorded_at >= NOW() - (:days * INTERVAL '1 day')
-        ),
-        previous_reading AS (
-            SELECT id, meter_energy, recorded_at
-            FROM floor_live_readings
-            WHERE floor_number = :floor_number
-              AND data_source = :data_source
-              AND recorded_at < NOW() - (:days * INTERVAL '1 day')
-              AND meter_energy IS NOT NULL
-            ORDER BY recorded_at DESC, id DESC
-            LIMIT 1
-        ),
-        combined_readings AS (
-            SELECT id, meter_energy, recorded_at
-            FROM period_readings
-
-            UNION ALL
-
-            SELECT id, meter_energy, recorded_at
-            FROM previous_reading
-        ),
-        non_null_readings AS (
-            SELECT id, meter_energy, recorded_at
-            FROM combined_readings
-            WHERE meter_energy IS NOT NULL
-        ),
-        ordered_readings AS (
-            SELECT
-                id,
-                meter_energy,
-                recorded_at,
-                LAG(meter_energy) OVER (
-                    ORDER BY recorded_at, id
-                ) AS previous_meter_energy
-            FROM non_null_readings
-        )
-        SELECT
-            id,
-            previous_meter_energy AS previous_reading,
-            meter_energy AS current_reading,
-            ROUND(
-                (meter_energy - previous_meter_energy)::numeric,
-                4
-            ) AS energy_change_kwh,
-            recorded_at
-        FROM ordered_readings
-        WHERE recorded_at >= NOW() - (:days * INTERVAL '1 day')
-          AND previous_meter_energy IS NOT NULL
-          AND (
-              meter_energy - previous_meter_energy > 1.0
-              OR meter_energy - previous_meter_energy < -0.05
-          )
-        ORDER BY recorded_at ASC
-    """)
-
-    with engine.connect() as connection:
-        result = connection.execute(
-            query,
-            {
-                "floor_number": floor_number,
-                "data_source": data_source,
-                "days": days
-            }
-        )
-
-        return [dict(row._mapping) for row in result]  
+ 
     
 
 
@@ -327,8 +263,18 @@ def get_recent_meter_anomalies(floor_number, days=30, data_source="simulation"):
                 recorded_at
             FROM floor_live_readings
             WHERE floor_number = :floor_number
-              AND data_source = :data_source
-              AND recorded_at >= NOW() - (:days * INTERVAL '1 day')
+            AND data_source = :data_source
+            AND recorded_at >= NOW() - (:days * INTERVAL '1 day')
+            AND (
+                :data_source <> 'hardware'
+                OR (
+                    voltage BETWEEN 80 AND 260
+                    AND current BETWEEN 0 AND 100
+                    AND total_power >= 0
+                    AND total_power <=
+                        (voltage * current * 1.1 + 5) / 1000.0
+                )
+            )
         ),
 
         previous_reading AS (
@@ -338,8 +284,19 @@ def get_recent_meter_anomalies(floor_number, days=30, data_source="simulation"):
                 recorded_at
             FROM floor_live_readings
             WHERE floor_number = :floor_number
-              AND data_source = :data_source
-              AND recorded_at < NOW() - (:days * INTERVAL '1 day')
+            AND data_source = :data_source
+            AND recorded_at < NOW() - (:days * INTERVAL '1 day')
+            AND meter_energy IS NOT NULL
+            AND (
+                :data_source <> 'hardware'
+                OR (
+                    voltage BETWEEN 80 AND 260
+                    AND current BETWEEN 0 AND 100
+                    AND total_power >= 0
+                    AND total_power <=
+                        (voltage * current * 1.1 + 5) / 1000.0
+                )
+            )
             ORDER BY recorded_at DESC
             LIMIT 1
         ),
