@@ -2,44 +2,60 @@
 import argparse
 import json
 
-from .database import get_recent_floor_readings
+from .database import (
+    get_recent_floor_readings,
+    get_latest_floor_data_source
+)
 from .energy_analysis import analyze_daily_energy
 from .recommendation_engine import generate_all_recommendations
 
 
-def analyze_action_plans(data_source="simulation"):
+def analyze_action_plans(data_source=None):
     """
-    Generate daily analysis and recommendations using
-    the same database readings for each floor.
+    Analyze each floor using its latest active data source.
     """
 
     readings_by_floor = {}
     daily_results_by_floor = {}
+    floor_sources = {}
 
-    # Retrieve readings and calculate daily analysis once per floor.
     for floor_number in [1, 2]:
 
         floor_key = f"floor_{floor_number}"
 
+        # Use an explicitly supplied source if provided.
+        # Otherwise, detect the latest source from the database.
+        source = (
+            data_source
+            if data_source is not None
+            else get_latest_floor_data_source(floor_number)
+        )
+
+        floor_sources[floor_key] = source
+
+        print(
+            f"{floor_key}: Using {source} data",
+            file=__import__("sys").stderr
+        )
+
         readings = get_recent_floor_readings(
             floor_number,
             days=30,
-            data_source=data_source
+            data_source=source
         )
 
         readings_by_floor[floor_key] = readings
 
         daily_results_by_floor[floor_key] = analyze_daily_energy(
             floor_number,
-            data_source,
+            source,
             readings
         )
 
-    # Reuse the readings and daily analysis results.
     recommendations = generate_all_recommendations(
-        data_source,
-        readings_by_floor,
-        daily_results_by_floor
+        readings_by_floor=readings_by_floor,
+        daily_results_by_floor=daily_results_by_floor,
+        floor_sources=floor_sources
     )
 
     return {
@@ -55,7 +71,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--source",
         choices=["simulation", "hardware"],
-        default="simulation"
+        default=None
     )
 
     args = parser.parse_args()

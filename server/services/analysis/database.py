@@ -38,6 +38,37 @@ def get_analysis_database_engine():
 
 
 
+def get_latest_floor_data_source(floor_number):
+    """
+    Get the source of the latest reading received within 30 seconds.
+    Fall back to simulation if no recent reading exists.
+    """
+
+    engine = get_analysis_database_engine()
+
+    query = text("""
+        SELECT COALESCE(data_source, 'simulation') AS data_source
+        FROM floor_live_readings
+        WHERE floor_number = :floor_number
+          AND recorded_at >= NOW() - INTERVAL '30 seconds'
+        ORDER BY recorded_at DESC, id DESC
+        LIMIT 1
+    """)
+
+    with engine.connect() as connection:
+        result = connection.execute(
+            query,
+            {"floor_number": floor_number}
+        ).scalar_one_or_none()
+
+    if result not in ("simulation", "hardware"):
+        return "simulation"
+
+    return result
+
+
+
+
 def get_recent_floor_readings(floor_number, days=30, data_source="simulation"):
     """
     Retrieve daily energy summaries using PostgreSQL.

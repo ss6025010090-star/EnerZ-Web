@@ -181,14 +181,15 @@ def generate_floor_recommendations(
 
 
 
+
 def generate_all_recommendations(
     data_source="simulation",
     readings_by_floor=None,
-    daily_results_by_floor=None
+    daily_results_by_floor=None,
+    floor_sources=None
 ):
     """
-    Generate recommendations for all campus floors.
-    Reuse readings and daily analysis results when provided.
+    Generate recommendations using the selected source for each floor.
     """
 
     results = {}
@@ -197,9 +198,15 @@ def generate_all_recommendations(
 
         floor_key = f"floor_{floor_number}"
 
+        floor_source = (
+            floor_sources.get(floor_key, data_source)
+            if floor_sources is not None
+            else data_source
+        )
+
         results[floor_key] = generate_floor_recommendations(
             floor_number,
-            data_source,
+            floor_source,
             (
                 readings_by_floor.get(floor_key)
                 if readings_by_floor is not None
@@ -213,6 +220,7 @@ def generate_all_recommendations(
         )
 
     return results
+
 
 
 

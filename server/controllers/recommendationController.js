@@ -95,17 +95,14 @@ export const getDailyAnalysis = async (req, res) => {
 };
 
 
+
 export const getActionPlanData = async (req, res) => {
   try {
-    const dataSource = getDataSource(req);
-
     const { stdout } = await execFileAsync(
       pythonPath,
       [
         "-m",
-        "services.analysis.action_plan_analysis",
-        "--source",
-        dataSource
+        "services.analysis.action_plan_analysis"
       ],
       {
         cwd: serverDir,
@@ -129,4 +126,5 @@ export const getActionPlanData = async (req, res) => {
     });
   }
 };
+
 
