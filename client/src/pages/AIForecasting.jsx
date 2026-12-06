@@ -130,6 +130,16 @@ function AIForecasting() {
   // Get next month's prediction
   const nextPrediction = predictions[0];
 
+  console.log(
+    "Forecast predictions:",
+    JSON.stringify(predictions, null, 2)
+  );
+  
+  console.log(
+    "Next prediction:",
+    JSON.stringify(nextPrediction, null, 2)
+  );
+
   // Floor energy distribution
   const floorDistribution = nextPrediction
     ? [

@@ -59,7 +59,7 @@ export const getForecastingData = async () => {
 
     // 5. Prepare the prediction
     const forecastMonth = new Date(
-      `${forecastData.forecast_month}T00:00:00`
+      `${forecastData.forecast_month}T00:00:00Z`
     );
 
     const forecastLabel = forecastMonth.toLocaleDateString(

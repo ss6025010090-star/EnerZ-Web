@@ -140,29 +140,29 @@ export const startMqttTestPublisher = () => {
   
 
   const publishFloorReadings = () => {
-    const floorNumber = 1;
-   
-   
-    const reading = generateReading(floorNumber);
-    const topic = `enersight/floor${floorNumber}`;
-   
-   
-    client.publish(topic, JSON.stringify(reading), (error) => {
-      if (error) {
-        console.error(
-          `Floor ${floorNumber}: Publishing failed`,
-          error
-        );
-      } else {
-        console.log(
-          `Floor ${floorNumber}: Fake reading published`,
-          reading
-        );
-      }
-    });
-   };
-   
-   
+    for (const floorNumber of [1, 2]) {
+      const reading = {
+        ...generateReading(floorNumber),
+        dataSource: "simulation",
+      };
+  
+      const topic = `enersight/floor${floorNumber}`;
+  
+      client.publish(topic, JSON.stringify(reading), (error) => {
+        if (error) {
+          console.error(
+            `Floor ${floorNumber}: Publishing failed`,
+            error
+          );
+        } else {
+          console.log(
+            `Floor ${floorNumber}: Fake reading published`,
+            reading
+          );
+        }
+      });
+    }
+  };
   
 
 
